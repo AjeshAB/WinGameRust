@@ -33,12 +33,16 @@ pub fn uxtheme_mode(build: u32, style_light: bool, windows_light: bool, high_con
     }
 }
 
+fn windows_is_light() -> bool {
+    crate::reg::get_dword(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme").unwrap_or(1) != 0
+}
+
 /// Applies the light or dark popup menu theme for this process (uxtheme's unnamed exports 135 and 136).
 /// Missing or pre-1809 Windows = stays light; high contrast = Windows' own colours.
 pub fn set_menu_theme(light: bool) {
     let build = crate::windows_build();
     // Only 1809 needs Windows' app mode to predict the menu background (#3555).
-    let windows_light = (WIN10_1809_BUILD..WIN10_1903_BUILD).contains(&build) && super::windows_looks::windows_is_light();
+    let windows_light = (WIN10_1809_BUILD..WIN10_1903_BUILD).contains(&build) && windows_is_light();
     let Some(mode) = uxtheme_mode(build, light, windows_light, high_contrast()) else { return };
     type SetMode = extern "system" fn(i32) -> i32; // AllowDarkModeForApp (1809) / SetPreferredAppMode (1903+)
     type Flush = extern "system" fn(); // FlushMenuThemes
@@ -125,10 +129,10 @@ pub fn menu_metrics(dpi: u32) -> MenuMetrics {
     menu_metrics_for(dpi, super::style().square())
 }
 
-/// This program's popup menus follow the style, which Windows leaves light unless a program asks (uxtheme's unnamed
-/// exports 135 and 136; missing = they stay light). Call it before a menu opens, or when the style changes.
+/// This program's popup menus follow the style, which is dark; Windows leaves them light unless a program asks (uxtheme's
+/// unnamed exports 135 and 136; missing = they stay light). Call it before a menu opens, or when the style changes.
 pub fn menus() {
-    set_menu_theme(super::style().light());
+    set_menu_theme(false);
 }
 
 #[cfg(test)]

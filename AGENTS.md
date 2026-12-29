@@ -15,7 +15,7 @@ Nested `AGENTS.md` files are loaded by most tools when you work in that folder; 
 | adding or changing keyboard shortcuts | `docs/agents/shortcuts.md` |
 | shell windows, DWM, undocumented COM, UCPD on Windows 11 24H2+, or disk I/O on HDDs | `docs/agents/windows-internals-and-hdd.md` |
 | `common/` (texts, style, registry, MFT) | `common/AGENTS.md` |
-| `plugins/topbar`, `plugins/rust-explorer`, `plugins/rust-search`, `plugins/rtaskmgr-win32`, `plugins/rust-settings`, `plugins/wintools` | the `AGENTS.md` in that folder |
+| `plugins/topbar`, `plugins/rust-explorer`, `plugins/rust-search`, `plugins/rtaskmgr-win32`, `plugins/rust-settings` | the `AGENTS.md` in that folder |
 | `mods/` | `mods/README.md` |
 
 ## Check every change
@@ -73,5 +73,5 @@ Full build: `scripts\build-all.ps1`. Adding a plugin: `docs/agents/build-and-tes
 - Keep logic that needs no Windows call in small pure modules with tests (see `plugins/topbar/src/pinmatch.rs`, `fit.rs`).
 - User-visible texts go through `t!` / `tf!` (12 languages, see `common/AGENTS.md`).
 - Configurable shortcuts go through `common::shortcuts` (see `docs/agents/shortcuts.md`), not hardcoded VK checks.
-- `README*.md` and `ROADMAP*.md` exist in several languages: change them together.
+- `README.md` and `ROADMAP.md` are in English only (the translated copies were removed).
 - Rust 1.95 or later (edition 2024): the locked dependencies need it (`sysinfo`).

@@ -96,13 +96,8 @@ fn give_back(key: &str, backup: &str) {
     let _ = std::fs::remove_file(&path);
 }
 
-/// Updates `SystemUsesLightTheme` when `topbar`'s light/dark background changes. Under Caelestia `follow`
-/// does it instead.
+/// Updates `SystemUsesLightTheme` when `topbar`'s light/dark background changes.
 pub(crate) fn sync() {
-    if winrust_common::style::caelestia() {
-        LAST_LIGHT.set(None); // write again after the style is left
-        return;
-    }
     if i18n::style::high_contrast() {
         return;
     }
@@ -118,26 +113,7 @@ pub(crate) fn sync() {
     }
 }
 
-/// Caelestia: switches Windows and its apps once for each new set of colours (`stamp`). True: switched now.
-pub(crate) fn follow(stamp: &str, light: bool) -> bool {
-    if i18n::style::high_contrast() {
-        return false;
-    }
-    let mut followed = FOLLOWED.lock().unwrap_or_else(|e| e.into_inner());
-    if EXITING.load(std::sync::atomic::Ordering::Relaxed) || followed.as_deref() == Some(stamp) {
-        return false;
-    }
-    let system = set_saved(KEY, BACKUP_NAME, light as u32);
-    let apps = set_saved(APPS_KEY, APPS_BACKUP_NAME, light as u32);
-    if !(system && apps) {
-        return false; // tried again at the next look
-    }
-    *followed = Some(stamp.to_string());
-    broadcast_theme_change();
-    true
-}
-
-/// The style is not Caelestia: apps get their own setting back.
+/// Apps get their own light/dark setting back.
 pub(crate) fn restore_apps() {
     *FOLLOWED.lock().unwrap_or_else(|e| e.into_inner()) = None;
     give_back(APPS_KEY, APPS_BACKUP_NAME);
@@ -165,15 +141,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn is_light_bg_matches_builtin_palettes() {
-        for (s, p) in i18n::style::ALL.iter().zip(&i18n::style::PALS) {
-            if *s == Style::Mac {
-                assert!(!is_light_bg(p.bg));
-                assert!(is_light_bg(i18n::style::MAC_LIGHT.bg));
-            } else {
-                assert_eq!(is_light_bg(p.bg), s.light(), "mismatch for {:?}", s);
-            }
-        }
+    fn is_light_bg_matches_the_dark_palette() {
+        assert!(!is_light_bg(i18n::style::PAL.bg));
     }
 
     #[test]

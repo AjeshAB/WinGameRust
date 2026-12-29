@@ -45,7 +45,7 @@ pub(super) unsafe fn bg_layer(wdc: HDC, cr: RECT) -> HDC {
     let h = cr.bottom;
     let p = pal();
     let flat = crate::opt(Opt::FlatBar) != 0;
-    let key = key_of((cr.right, h, vert(), at_top(), i18n::style::side() == i18n::style::Side::Left, style().light(), format!("{:?}", style()), [p.bg, p.text, p.line, p.accent], atmosphere::texture_key(), SCALE.get().to_bits(), flat));
+    let key = key_of((cr.right, h, vert(), at_top(), i18n::style::side() == i18n::style::Side::Left, format!("{:?}", style()), [p.bg, p.text, p.line, p.accent], SCALE.get().to_bits(), flat));
     let (mut dc, mut bmp, k) = BG.get();
     if k == key && !dc.is_null() {
         return dc;
@@ -57,18 +57,6 @@ pub(super) unsafe fn bg_layer(wdc: HDC, cr: RECT) -> HDC {
     if !next.is_null() {
         bmp = replace_dc_bitmap(dc, bmp, next);
         BG.set((dc, bmp, key));
-    }
-    if style().glass() {
-        // clear glass: DWM shows its blur where the bar is black, and draws the rim
-        fill(dc, cr, 0, 0);
-        return dc;
-    }
-    if style() == i18n::style::Style::Win98 {
-        // flat button face with the white highlight on the side that faces the windows
-        fill(dc, cr, p.bg, 0);
-        let edge = if at_top() { h - sc(2) } else { sc(1) };
-        if !vert() { fill(dc, RECT { left: 0, top: edge, right: cr.right, bottom: edge + sc(1) }, rgb(255, 255, 255), 0); }
-        return dc;
     }
     if win7() {
         win7::win7_layer(dc, cr);

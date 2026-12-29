@@ -30,7 +30,7 @@ unsafe fn write_raw(path: &Path, px: &[u32], rw: i32, rh: i32, bounds: [i32; 4])
 fn lagoon_40() -> CardTheme {
     let mut th = theme_of("lagoon");
     th.opacity = 40;
-    th.glows = winrust_common::style::Style::Lagoon.glows();
+    th.glows = Some([rgb(20, 214, 190), rgb(36, 132, 224), rgb(110, 232, 170)]);
     th
 }
 

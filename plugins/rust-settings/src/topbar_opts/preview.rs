@@ -172,7 +172,7 @@ unsafe fn paint_island(dc: HDC, ink: &mut Ink, b: RECT, t: &Theme, p: &dyn Fn(i3
     let pill = RECT { left: cx - pw / 2, top, right: cx + pw / 2, bottom: top + ph };
     let pill_col = if on_t > 0.05 { mix(mix(t.fg, t.card, 0.72), rgb(14, 15, 19), on_t) } else { mix(t.fg, t.card, 0.72) };
     let edge_col = if t.light { mix(t.fg, t.card, 0.55) } else { mix(t.fg, t.bg, 0.75) };
-    let island_op = super::editors::resolve_island_opacity(st::bar_opacity(), read_opt(super::editors::ISLAND_OPACITY_FILE), st::bar_style() == st::Style::Mac);
+    let island_op = super::editors::resolve_island_opacity(st::bar_opacity(), read_opt(super::editors::ISLAND_OPACITY_FILE));
     let pill_alpha = if on { (island_op as f32 / 100.0).clamp(0.0, 0.98) } else { 0.75 };
     let ink_col = if on && island_op < 35 && t.light { t.fg } else { rgb(255, 255, 255) };
     unsafe {
@@ -213,7 +213,7 @@ unsafe fn paint_bar(dc: HDC, ink: &mut Ink, b: RECT, t: &Theme, p: &dyn Fn(i32) 
     let attn = read_opt("topbar-attention.txt");
     let icon_px = match read_opt("topbar-app-icon-px.txt") { 16..=32 => (read_opt("topbar-app-icon-px.txt") as i32 * 3 / 4).clamp(13, 22), _ => (st::icon_size() as i32 * 18 / 100).clamp(13, 20) };
     let alpha = (st::bar_opacity() as f32 / 100.0).clamp(0.2, 1.0);
-    let side_txt = match if st::tiling_top() { st::Side::Top } else { st::side() } {
+    let side_txt = match st::side() {
         st::Side::Top => t!("Сверху", "Top", ar: "الأعلى", zh: "顶部", tw: "頂端", es: "Arriba", ja: "上", pt: "Em cima", uk: "Зверху", fr: "Haut", de: "Oben", tr: "Üst", pl: "Góra"),
         st::Side::Left => t!("Слева", "Left", ar: "اليسار", zh: "左侧", tw: "左側", es: "Izquierda", ja: "左", pt: "Esquerda", uk: "Ліворуч", fr: "Gauche", de: "Links", tr: "Sol", pl: "Lewo"),
         st::Side::Right => t!("Справа", "Right", ar: "اليمين", zh: "右侧", tw: "右側", es: "Derecha", ja: "右", pt: "Direita", uk: "Праворуч", fr: "Droite", de: "Rechts", tr: "Sağ", pl: "Prawo"),

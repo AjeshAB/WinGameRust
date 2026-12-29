@@ -174,39 +174,16 @@ pub fn load_private_fonts() {
     }
 }
 
-fn is_cjk(lang: crate::Lang) -> bool {
-    matches!(lang, crate::Lang::Zh | crate::Lang::ZhTw | crate::Lang::Ja)
-}
-
-pub(super) fn resolve_ui_face(
-    s: Style,
-    custom: Option<&str>,
-    lang: crate::Lang,
-    installed: impl Fn(&str) -> bool,
-    sans: impl FnOnce() -> &'static str,
-    mac: impl FnOnce() -> &'static str,
-) -> &'static str {
+pub(super) fn resolve_ui_face(custom: Option<&str>, installed: impl Fn(&str) -> bool, sans: impl FnOnce() -> &'static str) -> &'static str {
     if let Some(custom) = custom.map(str::trim).filter(|c| !c.is_empty() && installed(c)) {
         return intern_face(custom);
     }
-    // Upstream 0.9.0 atmos mode: monospace Cascadia Mono / Consolas wins over style defaults.
-    if super::atmos::current().is_some() {
-        static CASCADIA: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        return if *CASCADIA.get_or_init(|| font_file("CascadiaMono.ttf")) { "Cascadia Mono" } else { "Consolas" };
-    }
-    match s {
-        s if s.mono() => {
-            if is_cjk(lang) && installed("Noto Serif SC") { "Noto Serif SC" } else { "Consolas" }
-        }
-        Style::Win98 => if installed("Tahoma") { "Tahoma" } else { sans() },
-        Style::Mac => mac(),
-        _ => sans(),
-    }
+    sans()
 }
 
-/// The UI font of `s`: an installed custom UI font always wins across every style.
-pub fn ui_face_for(s: Style) -> &'static str {
-    resolve_ui_face(s, custom_ui_font().as_deref(), crate::lang(), font_family_installed, sans_face_default, mac_face_default)
+/// The UI font of `s`: an installed custom UI font, else the sans face.
+pub fn ui_face_for(_s: Style) -> &'static str {
+    resolve_ui_face(custom_ui_font().as_deref(), font_family_installed, sans_face_default)
 }
 
 /// The UI font of the current style.
@@ -228,53 +205,21 @@ pub(super) fn invalidate_fonts() {
 
 #[cfg(test)]
 mod tests {
-    use super::super::ALL;
     use super::*;
-    use crate::Lang;
 
     #[test]
-    fn custom_ui_font_wins_in_every_style_including_terminal() {
-        for s in ALL {
-            assert_eq!(
-                resolve_ui_face(s, Some("JetBrains Mono"), Lang::En, |_| true, || "Segoe UI", || "Inter"),
-                "JetBrains Mono",
-                "custom font must win in {s:?}"
-            );
-            assert_eq!(
-                resolve_ui_face(s, Some("  Microsoft YaHei UI  "), Lang::Zh, |_| true, || "Segoe UI", || "Inter"),
-                "Microsoft YaHei UI",
-                "trimmed custom font must win in {s:?}"
-            );
-        }
+    fn an_installed_custom_ui_font_wins() {
+        assert_eq!(resolve_ui_face(Some("JetBrains Mono"), |_| true, || "Segoe UI"), "JetBrains Mono");
+        assert_eq!(resolve_ui_face(Some("  Microsoft YaHei UI  "), |_| true, || "Segoe UI"), "Microsoft YaHei UI");
         // intern_face is idempotent, and ui_face must never return an empty face.
         assert!(!ui_face().is_empty());
         assert_eq!(intern_face("Noto Serif SC"), "Noto Serif SC");
     }
 
     #[test]
-    fn empty_or_uninstalled_custom_font_falls_back_to_style_default() {
-        let only_tahoma = |f: &str| f == "Tahoma";
+    fn empty_or_uninstalled_custom_font_falls_back_to_sans() {
         for bad in [None, Some(""), Some("   "), Some("Missing Font")] {
-            assert_eq!(resolve_ui_face(Style::Terminal, bad, Lang::En, only_tahoma, || "Segoe UI", || "Inter"), "Consolas");
-            assert_eq!(resolve_ui_face(Style::Win98, bad, Lang::En, only_tahoma, || "Segoe UI", || "Inter"), "Tahoma");
-            assert_eq!(resolve_ui_face(Style::Mac, bad, Lang::En, only_tahoma, || "Segoe UI", || "Inter"), "Inter");
-            assert_eq!(resolve_ui_face(Style::Normal, bad, Lang::En, only_tahoma, || "Segoe UI", || "Inter"), "Segoe UI");
-        }
-        // Win98 falls back to sans if Tahoma is unavailable.
-        assert_eq!(resolve_ui_face(Style::Win98, None, Lang::En, |_| false, || "Segoe UI", || "Inter"), "Segoe UI");
-    }
-
-    #[test]
-    fn terminal_default_prefers_noto_serif_sc_only_for_cjk_locales() {
-        let has_noto = |f: &str| f == "Noto Serif SC";
-        let no_noto = |_: &str| false;
-        for cjk in [Lang::Zh, Lang::ZhTw, Lang::Ja] {
-            assert_eq!(resolve_ui_face(Style::Terminal, None, cjk, has_noto, || "Segoe UI", || "Inter"), "Noto Serif SC");
-            assert_eq!(resolve_ui_face(Style::Terminal, None, cjk, no_noto, || "Segoe UI", || "Inter"), "Consolas");
-        }
-        // Non-CJK locales preserve the monospace Terminal aesthetic even if Noto Serif SC happens to be installed.
-        for latin in [Lang::En, Lang::Ru, Lang::De, Lang::Fr, Lang::Es] {
-            assert_eq!(resolve_ui_face(Style::Terminal, None, latin, has_noto, || "Segoe UI", || "Inter"), "Consolas");
+            assert_eq!(resolve_ui_face(bad, |f: &str| f == "Tahoma", || "Segoe UI"), "Segoe UI");
         }
     }
 }

@@ -50,18 +50,7 @@ fn measured(w: i32, inset: i32, thickness: i32) -> Layout {
     let span = if side_titles() { tray::Rows::side(thickness, count).height() } else { sc(24) * count as i32 };
     let apps = (wid.0 - span, wid.0);
     // a side bar, from the bottom up: power, status, tray, clock
-    let (clock, power, sys, wid, apps) = if winrust_common::style::caelestia() {
-        let end = w - sc(20); // room under the power button
-        let power = (end - sc(32) * power_keys().len() as i32, end);
-        let sys = (power.0 - sc(22) - sys_w(), power.0 - sc(22));
-        let wid = (sys.0 - widgets::width() - argus::width(), sys.0);
-        let apps = (wid.0 - span, wid.0);
-        let clock = (apps.0 - sc(20) - clock_w(), apps.0 - sc(20));
-        (clock, power, sys, wid, apps)
-    } else {
-        (clock, power, sys, wid, apps)
-    };
-    let row_stop = if winrust_common::style::caelestia() { clock.0 } else { apps.0 };
+    let row_stop = apps.0;
     let sl = i18n::style::start_left();
     let btns_len = primary_n() as i32;
     let lead = lead_keys().len() as i32;
@@ -198,27 +187,15 @@ pub(crate) unsafe fn hit(hwnd: HWND, x: i32, y: i32) -> i32 {
         if vert() { by <= 0 } else { bx <= 0 }
     };
     let first = || slot_key(0, lead_keys(), opt(Opt::StartFirst) != 0, sl);
-    if winrust_common::style::caelestia() && !mac_dock() {
-        if x >= l.power.0 {
-            return power_keys().get(((x - l.power.0) / sc(32).max(1)) as usize).copied().unwrap_or(NONE);
-        }
-        if x >= l.clock.0 && x < l.clock.1 {
-            return CLOCK;
-        }
-        if x >= l.sys.1 {
-            return NONE;
-        }
-    } else {
-        if x >= l.clock.1 {
-            // The transparent parts of the player must not trigger Show Desktop.
-            return if mac_dock() || x < l.showdesk_x { NONE } else { SHOWDESK };
-        }
-        if x >= l.clock.0 && l.clock.1 > l.clock.0 {
-            return CLOCK;
-        }
-        if x >= l.power.0 {
-            return power_keys().get(((x - l.power.0) / sc(32).max(1)) as usize).copied().unwrap_or(NONE);
-        }
+    if x >= l.clock.1 {
+        // The transparent parts of the player must not trigger Show Desktop.
+        return if mac_dock() || x < l.showdesk_x { NONE } else { SHOWDESK };
+    }
+    if x >= l.clock.0 && l.clock.1 > l.clock.0 {
+        return CLOCK;
+    }
+    if x >= l.power.0 {
+        return power_keys().get(((x - l.power.0) / sc(32).max(1)) as usize).copied().unwrap_or(NONE);
     }
     if x >= l.sys.0 {
         let d = x - l.sys.0;

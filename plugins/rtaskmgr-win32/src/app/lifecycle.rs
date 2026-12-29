@@ -78,9 +78,7 @@ impl App {
     pub fn refresh_system_theme(&self) {
         // Setting changes can arrive synchronously during another UI operation.
         let (Ok(data), Ok(ui)) = (self.data.try_borrow(), self.ui.try_borrow_mut()) else { return };
-        let look_changed = winrust_common::style::refresh_windows_look();
-        let current_style = winrust_common::style::style();
-        let changed = look_changed || needs_theme_refresh(data.cfg.theme, ui.th.dark, ui.last_style, current_style, sys::system_dark);
+        let changed = follows_changed_theme(data.cfg.theme, ui.th.dark, sys::system_dark);
         drop(ui);
         drop(data);
         if changed {
@@ -97,13 +95,8 @@ impl App {
                 _ => sys::system_dark(),
             }
         };
-        let last_style = winrust_common::style::style();
         let th = crate::ui::current_theme(dark);
-        {
-            let mut ui = self.ui.borrow_mut();
-            ui.th = th;
-            ui.last_style = last_style;
-        }
+        self.ui.borrow_mut().th = th;
         if let Some(h) = self.win.handle.hwnd() {
             sys::set_titlebar(h, th);
         }
@@ -276,21 +269,6 @@ pub(super) fn follows_changed_theme(mode: u8, dark: bool, system_dark: impl FnOn
     mode == 2 && dark != system_dark()
 }
 
-pub(super) fn needs_theme_refresh(
-    mode: u8,
-    dark: bool,
-    last_style: winrust_common::style::Style,
-    current_style: winrust_common::style::Style,
-    system_dark: impl FnOnce() -> bool,
-) -> bool {
-    if last_style != current_style {
-        return true;
-    }
-    if current_style == winrust_common::style::Style::Win98 {
-        return false;
-    }
-    follows_changed_theme(mode, dark, system_dark)
-}
 
 // A process tree or user group can contain different executables. Such a
 // selection must not silently create a rule for just its first process.

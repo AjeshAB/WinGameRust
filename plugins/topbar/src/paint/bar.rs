@@ -14,19 +14,19 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     if cr.right <= 0 || h <= 0 { EndPaint(hwnd, &ps); return; }
     let alpha = bar_alpha_for(hwnd);
     let per_pixel = alpha < 255;
-    let dib = style().glass() || per_pixel || crate::dim::enabled();
+    let dib = false || per_pixel || crate::dim::enabled();
     let previous = FRAME.get().bmp;
     let (dc, bits) = FRAME.with(|slot| frame_buffer(slot, wdc, cr.right, h, dib));
     if dc.is_null() { EndPaint(hwnd, &ps); return; }
     // Keep the other pixels and the animation timers from the last full frame.
-    if previous == FRAME.get().bmp && !vert() && layer_matches(hwnd, style().glass() || per_pixel) && super::strip::repaint(hwnd, wdc, dc, bits, cr, ps.rcPaint, alpha) { EndPaint(hwnd, &ps); return; }
+    if previous == FRAME.get().bmp && !vert() && layer_matches(hwnd, false || per_pixel) && super::strip::repaint(hwnd, wdc, dc, bits, cr, ps.rcPaint, alpha) { EndPaint(hwnd, &ps); return; }
     BUSY.set(false); super::strip::note_frame(cr, alpha);
-    if style().glass() && !bits.is_null() {
+    if false && !bits.is_null() {
         std::slice::from_raw_parts_mut(bits, (cr.right * h) as usize).fill(0);
     }
-    let _frame = style().glass().then(|| liquid::frame(dc, bits, cr.right, h));
+    let _frame = false.then(|| liquid::frame(dc, bits, cr.right, h));
     let mut bg = Vec::new();
-    if style().glass() {
+    if false {
         let _b = liquid::Span::new("  bar-base");
         // the glass is made for where the bar stands, also while it slides in or out
         liquid::home(mac_dock().then(|| (bar_x_w().0, bar_top())));
@@ -37,7 +37,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         BitBlt(dc, 0, 0, cr.right, h, bg_layer(wdc, cr), 0, 0, SRCCOPY);
         if per_pixel { bg = take_background(bits, cr.right, h); }
     }
-    let _pm = winrust_common::dwrite::premultiplied_scope(!style().glass() && alpha < 255);
+    let _pm = winrust_common::dwrite::premultiplied_scope(!false && alpha < 255);
     SetBkMode(dc, TRANSPARENT as i32);
     let [f_txt, f_small, f_glyph, f_bold] = bar_fonts();
     let of = SelectObject(dc, f_txt);
@@ -69,7 +69,6 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     let hot = if dragging.is_some() { -1 } else { HOT.get() };
     let active_bg = mix(pal().active, pal().accent, 0.12); // the focused app's button: a hint of the accent, not plain grey
     let rad = bar_btn_rad();
-    let win98 = style() == i18n::style::Style::Win98;
     let mark_gap = bar_mark_gap();
 
     paint_lead(dc, &l, hot, f_glyph, cell);
@@ -104,10 +103,9 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
             if th > 0.01 || ta > 0.01 || tp > 0.0 {
                 let base = if labeled { mix(pal().bg, pal().text, 0.05) } else { pal().bg };
                 fill(dc, r, mix(mix(mix(base, pal().hover, th), active_bg, ta), pal().accent, 0.5 * tp), rad);
-            } else if labeled || win98 || (win7_aero() && !b.wins.is_empty()) {
-                // 98 buttons are always raised; 7 puts a glass tile under every running app
-                let base = if win98 { pal().bg } else { mix(pal().bg, pal().text, 0.05) };
-                fill(dc, r, base, rad);
+            } else if labeled || (win7_aero() && !b.wins.is_empty()) {
+                // 7 puts a glass tile under every running app
+                fill(dc, r, mix(pal().bg, pal().text, 0.05), rad);
             }
             if att {
                 fill(dc, r, mix(pal().bg, pal().accent, 0.4), rad);
@@ -160,10 +158,6 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     // a hairline between the app buttons and the tray side
     if crate::opt(Opt::NoTrayLine) == 0 {
         fill(dc, RECT { left: l.apps.0 - sc(5), top: mid - sc(9), right: l.apps.0 - sc(5) + 1, bottom: mid + sc(9) }, pal().line, 0);
-    }
-
-    if win98 { // the notification area is one sunken field
-        fill(dc, RECT { left: l.apps.0 - sc(2), top, right: l.clock.1, bottom: bot }, mix(pal().bg, 0, 0.06), rad);
     }
 
     // tray apps
@@ -225,7 +219,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     winrust_common::dwrite::finish_text_frame();
     }
 
-    if style().glass() {
+    if false {
         liquid::present(hwnd, dc, bits, cr.right, h);
     } else if per_pixel {
         present(hwnd, wdc, dc, bits, &bg, cr, alpha, per_pixel, crate::dim::amount(hwnd)); BG_SNAP.set(bg);

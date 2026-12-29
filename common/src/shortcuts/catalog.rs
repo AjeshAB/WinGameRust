@@ -9,11 +9,9 @@ pub enum Tool {
     Topbar,
     Explorer,
     TaskMgr,
-    PhotoView,
-    WizTree,
 }
 
-pub const TOOLS: [Tool; 6] = [Tool::Search, Tool::Topbar, Tool::Explorer, Tool::TaskMgr, Tool::PhotoView, Tool::WizTree];
+pub const TOOLS: [Tool; 4] = [Tool::Search, Tool::Topbar, Tool::Explorer, Tool::TaskMgr];
 
 pub(crate) fn program_file(rel: &str) -> PathBuf {
     PathBuf::from(crate::launch::program_files_dir()).join(rel)
@@ -34,8 +32,6 @@ impl Tool {
             Tool::Topbar => "topbar",
             Tool::Explorer => "rust-explorer",
             Tool::TaskMgr => "rtaskmgr-win32",
-            Tool::PhotoView => "photoview",
-            Tool::WizTree => "wiztree",
         }
     }
     pub fn from_id(s: &str) -> Option<Tool> {
@@ -47,8 +43,6 @@ impl Tool {
             Tool::Topbar => t!("Панель и рабочий стол (topbar)", "Bar and desktop (topbar)", ar: "الشريط وسطح المكتب (topbar)", ja: "バーとデスクトップ (topbar)", pt: "Barra e área de trabalho (topbar)", zh: "任务栏与桌面 (topbar)", es: "Barra y escritorio (topbar)", tw: "工作列與桌面 (topbar)", uk: "Панель і робочий стіл (topbar)", fr: "Barre et bureau (topbar)", de: "Leiste und Desktop (topbar)", tr: "Çubuk ve masaüstü (topbar)", pl: "Pasek i pulpit (topbar)"),
             Tool::Explorer => t!("Файловый менеджер (rust-explorer)", "File manager (rust-explorer)", ar: "مدير الملفات (rust-explorer)", ja: "ファイルマネージャー (rust-explorer)", pt: "Gerenciador de arquivos (rust-explorer)", zh: "文件管理器 (rust-explorer)", es: "Administrador de archivos (rust-explorer)", tw: "檔案管理員 (rust-explorer)", uk: "Файловий менеджер (rust-explorer)", fr: "Gestionnaire de fichiers (rust-explorer)", de: "Dateimanager (rust-explorer)", tr: "Dosya yöneticisi (rust-explorer)", pl: "Menedżer plików (rust-explorer)"),
             Tool::TaskMgr => t!("Диспетчер задач (rtaskmgr)", "Task manager (rtaskmgr)", ar: "إدارة المهام (rtaskmgr)", ja: "タスクマネージャー (rtaskmgr)", pt: "Gerenciador de tarefas (rtaskmgr)", zh: "任务管理器 (rtaskmgr)", es: "Administrador de tareas (rtaskmgr)", tw: "工作管理員 (rtaskmgr)", uk: "Диспетчер завдань (rtaskmgr)", fr: "Gestionnaire des tâches (rtaskmgr)", de: "Task-Manager (rtaskmgr)", tr: "Görev yöneticisi (rtaskmgr)", pl: "Menedżer zadań (rtaskmgr)"),
-            Tool::PhotoView => t!("Просмотр фото (photoview)", "Photo viewer (photoview)", ar: "عارض الصور (photoview)", ja: "フォトビューアー (photoview)", pt: "Visualizador de fotos (photoview)", zh: "图片查看器 (photoview)", es: "Visor de fotos (photoview)", tw: "相片檢視器 (photoview)", uk: "Перегляд фото (photoview)", fr: "Visionneuse de photos (photoview)", de: "Fotoanzeige (photoview)", tr: "Fotoğraf görüntüleyici (photoview)", pl: "Przeglądarka zdjęć (photoview)"),
-            Tool::WizTree => t!("Анализ диска (wiztree)", "Disk analysis (wiztree)", ar: "تحليل القرص (wiztree)", ja: "ディスク分析 (wiztree)", pt: "Análise de disco (wiztree)", zh: "磁盘分析 (wiztree)", es: "Análisis de disco (wiztree)", tw: "磁碟分析 (wiztree)", uk: "Аналіз диска (wiztree)", fr: "Analyse du disque (wiztree)", de: "Datenträgeranalyse (wiztree)", tr: "Disk analizi (wiztree)", pl: "Analiza dysku (wiztree)"),
         }
     }
     pub fn glyph(self) -> &'static str {
@@ -57,8 +51,6 @@ impl Tool {
             Tool::Topbar => "\u{E700}",
             Tool::Explorer => "\u{E8B7}",
             Tool::TaskMgr => "\u{E9D9}",
-            Tool::PhotoView => "\u{E91B}",
-            Tool::WizTree => "\u{EDA2}",
         }
     }
     /// COLORREF, the same as the installer's tiles.
@@ -69,8 +61,6 @@ impl Tool {
             Tool::Topbar => c(94, 92, 230),
             Tool::Explorer => c(255, 159, 10),
             Tool::TaskMgr => c(48, 209, 88),
-            Tool::PhotoView => c(255, 55, 95),
-            Tool::WizTree => c(191, 90, 242),
         }
     }
     pub fn is_installed(self) -> bool {
@@ -79,12 +69,6 @@ impl Tool {
             Tool::Topbar => pf(r"topbar\topbar.exe") || user_bin("topbar.exe") || !crate::proc::pids("topbar.exe").is_empty(),
             Tool::Explorer => pf(r"rust-explorer\rust-explorer.exe") || pf(r"winrust-files\rs-files.exe") || user_bin("rust-explorer.exe"),
             Tool::TaskMgr => pf(r"rtaskmgr\rtaskmgr-win32.exe"),
-            Tool::PhotoView => pf(r"photoview\photoview.exe"),
-            Tool::WizTree => {
-                pf(r"winrust-disk\wiztree.exe")
-                    || std::fs::read(program_file(r"wiztree\wiztree.exe"))
-                        .is_ok_and(|b| b.windows(12).any(|w| w == b"WinRust Disk"))
-            }
         }
     }
 }
@@ -190,19 +174,6 @@ actions! {
     TaskmgrSearch, "taskmgr.search", TaskMgr, false, (C, 0x46), ("Поиск процесса", "Search", "プロセス検索", "Pesquisar processo", "搜索进程", "搜尋處理程序", "Пошук процесу", "Buscar proceso", "Rechercher", "Suchen", "Ara", "البحث", "Szukaj");
     TaskmgrEndTask, "taskmgr.end_task", TaskMgr, false, (0, 0x2E), ("Снять задачу", "End task", "タスクの終了", "Finalizar tarefa", "结束任务", "結束工作", "Зняти завдання", "Finalizar tarea", "Fin de tâche", "Task beenden", "Görevi sonlandır", "إنهاء المهمة", "Zakończ zadanie");
     TaskmgrRefresh, "taskmgr.refresh", TaskMgr, false, (0, 0x74), ("Обновить", "Refresh", "更新", "Atualizar", "刷新", "重新整理", "Оновити", "Actualizar", "Actualiser", "Aktualisieren", "Yenile", "التحديث", "Odśwież");
-    PhotoNext, "photoview.next", PhotoView, false, (0, 0x27), ("Следующее фото", "Next picture", "次の画像", "Próxima foto", "下一张", "下一張相片", "Наступне фото", "Imagen siguiente", "Image suivante", "Nächstes Bild", "Sonraki resim", "الصورة التالية", "Następne zdjęcie");
-    PhotoPrev, "photoview.prev", PhotoView, false, (0, 0x25), ("Предыдущее фото", "Previous picture", "前の画像", "Foto anterior", "上一张", "上一張相片", "Попереднє фото", "Imagen anterior", "Image précédente", "Vorheriges Bild", "Önceki resim", "الصورة السابقة", "Poprzednie zdjęcie");
-    PhotoFirst, "photoview.first", PhotoView, false, (0, 0x24), ("Первое фото", "First picture", "最初の画像", "Primeira foto", "第一张", "第一張相片", "Перше фото", "Primera imagen", "Première image", "Erstes Bild", "İlk resim", "الصورة الأولى", "Pierwsze zdjęcie");
-    PhotoLast, "photoview.last", PhotoView, false, (0, 0x23), ("Последнее фото", "Last picture", "最後の画像", "Última foto", "最后一张", "最後一張相片", "Останнє фото", "Última imagen", "Dernière image", "Letztes Bild", "Son resim", "الصورة الأخيرة", "Ostatnie zdjęcie");
-    PhotoActualSize, "photoview.actual_size", PhotoView, false, (0, 0x31), ("Реальный размер", "Actual size", "実際のサイズ", "Tamanho real", "实际大小", "實際大小", "Реальний розмір", "Tamaño real", "Taille réelle", "Tatsächliche Größe", "Gerçek boyut", "الحجم الفعلي", "Rzeczywisty rozmiar");
-    PhotoFit, "photoview.fit", PhotoView, false, (0, 0x46), ("По размеру окна", "Fit to window", "ウィンドウに合わせる", "Ajustar à janela", "适应窗口", "符合視窗大小", "За розміром вікна", "Ajustar a la ventana", "Ajuster à la fenêtre", "An Fenster anpassen", "Pencereye sığdır", "ملاءمة النافذة", "Dopasuj do okna");
-    PhotoRotateCw, "photoview.rotate_cw", PhotoView, false, (0, 0x52), ("Повернуть по часовой", "Rotate clockwise", "右に回転", "Girar no sentido horário", "顺时针旋转", "順時針旋轉", "Повернути за годинниковою", "Girar a la derecha", "Pivoter vers la droite", "Nach rechts drehen", "Sağa döndür", "التدوير باتجاه عقارب الساعة", "Obróć w prawo");
-    PhotoRotateCcw, "photoview.rotate_ccw", PhotoView, false, (S, 0x52), ("Повернуть против часовой", "Rotate counter-clockwise", "左に回転", "Girar no sentido anti-horário", "逆时针旋转", "逆時針旋轉", "Повернути проти годинникової", "Girar a la izquierda", "Pivoter vers la gauche", "Nach links drehen", "Sola döndür", "التدوير عكس اتجاه عقارب الساعة", "Obróć w lewo");
-    PhotoPrint, "photoview.print", PhotoView, false, (C, 0x50), ("Печать", "Print", "印刷", "Imprimir", "打印", "列印", "Друк", "Imprimir", "Imprimer", "Drucken", "Yazdır", "طباعة", "Drukuj");
-    PhotoDelete, "photoview.delete", PhotoView, false, (0, 0x2E), ("Удалить фото", "Delete the picture", "画像を削除", "Excluir foto", "删除图片", "刪除相片", "Видалити фото", "Eliminar la imagen", "Supprimer l’image", "Bild löschen", "Resmi sil", "حذف الصورة", "Usuń zdjęcie");
-    DiskUp, "wiztree.up", WizTree, false, (0, 0x08), ("На уровень вверх", "Up one level", "上の階層へ", "Subir um nível", "返回上级", "移至上一層", "На рівень угору", "Subir un nivel", "Niveau supérieur", "Eine Ebene höher", "Bir düzey yukarı", "الصعود مستوى واحدًا", "Poziom wyżej");
-    DiskRefresh, "wiztree.refresh", WizTree, false, (0, 0x74), ("Сканировать заново", "Rescan", "再スキャン", "Examinar novamente", "重新扫描", "重新掃描", "Сканувати заново", "Volver a analizar", "Analyser à nouveau", "Erneut scannen", "Yeniden tara", "إعادة الفحص", "Skanuj ponownie");
-    DiskNextDrive, "wiztree.next_drive", WizTree, false, (0, 0x09), ("Следующий диск", "Next drive", "次のドライブ", "Próxima unidade", "下一个驱动器", "下一個磁碟機", "Наступний диск", "Unidad siguiente", "Lecteur suivant", "Nächstes Laufwerk", "Sonraki sürücü", "محرك الأقراص التالي", "Następny dysk");
 }
 
 pub type Table = [Shortcut; ALL.len()];

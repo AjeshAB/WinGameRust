@@ -136,7 +136,7 @@ pub(super) unsafe fn wrapped_h(dc: HDC, s: &str, w: i32) -> i32 {
 pub(super) unsafe fn frame(h: HWND) {
     let p = pal();
     let set = |attr: u32, v: u32| windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(h, attr, &v as *const u32 as _, 4);
-    set(20, !style().light() as u32); // dark caption buttons, except on the light styles
+    set(20, !false as u32); // dark caption buttons, except on the light styles
     set(35, mix(p.bg, p.text, 0.03)); // caption: one surface with the section list
     set(36, p.text);
     set(34, mix(p.bg, p.text, 0.1));
@@ -167,7 +167,7 @@ pub(super) unsafe fn goto(h: HWND, s: usize) {
 
 /// Runs row `i` (chip `opt` of a row of choices; a click beside the chips only puts the focus there) and shows the result.
 pub(super) unsafe fn activate(h: HWND, i: usize, opt: Option<usize>) {
-    if bar_settings_locked() && !matches!(SEC.get(), 7 | about::SECTION) {
+    if bar_settings_locked() && !matches!(SEC.get(), 6 | about::SECTION) {
         return; // the policy forbids changing bar settings
     }
     let rows = page();

@@ -245,7 +245,7 @@ pub fn mac_light() -> bool {
 
 
 pub fn glass_cfg() -> GlassCfg {
-    super::screens::lent().map_or_else(|| GLASS.get(|t| parse_glass(t.unwrap_or_default())), |l| l.0)
+    GLASS.get(|t| parse_glass(t.unwrap_or_default()))
 }
 
 /// Writes Oxid's `glass.txt` and refreshes the in-process cache.

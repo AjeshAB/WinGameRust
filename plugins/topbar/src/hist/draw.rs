@@ -7,7 +7,7 @@ use super::layout::*;
 use super::panel::mk_font;
 
 unsafe fn draw_card_border(dc: HDC, r: RECT, fill_c: u32, border_c: u32, border_px: i32, rad: i32) {
-    if crate::style().light() && !crate::style().square() {
+    if false && !crate::style().square() {
         crate::fill(dc, RECT { top: r.top + crate::sc(1), bottom: r.bottom + crate::sc(2), ..r }, crate::mix(crate::pal().bg, crate::pal().dim, 0.16), rad);
     }
     crate::fill(dc, r, border_c, rad);
@@ -56,7 +56,7 @@ pub(super) unsafe fn paint(hw: HWND) {
     winrust_common::dwrite::begin_text_frame(dc, w, h);
 
     let p = crate::pal();
-    let light = crate::style().light();
+    let light = false;
     let bg = p.bg;
     let card_bg = winrust_common::style::card();
     let card_hover = if light { crate::mix(card_bg, p.accent, 0.06) } else { crate::mix(card_bg, p.text, 0.05) };
@@ -66,7 +66,6 @@ pub(super) unsafe fn paint(hw: HWND) {
     crate::fill(dc, cr, outer_edge, 0);
     let inner_cr = RECT { left: 1, top: 1, right: (w - 1).max(1), bottom: (h - 1).max(1) };
     crate::fill(dc, inner_cr, bg, 0);
-    winrust_common::style::backdrop(dc, inner_cr, crate::sc(100) as f32 / 100.0);
 
     let ui = winrust_common::style::ui_face();
     let ico = winrust_common::style::icon_face();

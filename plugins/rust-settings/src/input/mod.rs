@@ -64,14 +64,6 @@ pub(super) fn click(x: i32, y: i32, cw: i32, ch: i32) -> Option<Act> {
             Row::Item(_, _, Cmd::BtDevice(id)) if x >= col(cw, a.dpi).1 - p(18 + SIDE_BTN + 6) => Some(Act::Cmd(Cmd::BtRemove(id.clone()))),
             Row::Item(_, _, cmd) => Some(Act::Cmd(cmd.clone())),
             Row::Arrange(_) => Some(Act::Arr(x, y)),
-            Row::Styles(k) => Some(Act::Gallery(x, *k)),
-            Row::Walls(line, half) => {
-                let (l, r) = col(cw, a.dpi);
-                let c = look::column(x, l, r, live::PER_LINE)?;
-                let v = line.get(c)?;
-                let bin = live::in_own(&v.path) && live::remove_hit(a, cw, idx - *half as usize, c, x, y);
-                Some(Act::Cmd(if bin { Cmd::RemoveVideo(v.path.clone()) } else { Cmd::Video(v.clone()) }))
-            }
             Row::Swatches(_) => Some(Act::Swatch(x)),
             Row::Preview(_) | Row::BarPreview(..) => None,
             Row::BarPosition(_) => Some(Act::BarPos(x)),
@@ -114,10 +106,6 @@ pub(super) unsafe fn finish_confirm(hwnd: HWND, keep: bool) {
 pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
     match op {
         Op::MiniButton => mini::toggle_button(),
-        Op::Gallery => look::gallery(None),
-        // Outside Normal the theme picker is unavailable. Lead straight to the matching style.
-        Op::Appearance(look::Appearance::Theme) => look::gallery(Some(true)),
-        Op::Appearance(setting) => setting.apply(None),
         Op::Mute => audio::set_mute(false, !audio::muted(false).unwrap_or(false)),
         Op::MicMute => audio::set_mute(true, !audio::muted(true).unwrap_or(false)),
         Op::Primary => drop(display::make_primary()),
@@ -154,7 +142,6 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
             }
         }
         Op::PictureScreen => backdrop::next(),
-        Op::LiveScreen | Op::LiveVolume | Op::LiveSpeed | Op::LiveFit | Op::LivePause => live::change(op),
         Op::DeskColor => wall::pick_color(_hwnd),
         Op::WallpaperLink => wall::link::start(_hwnd),
         Op::FwDomain | Op::FwPrivate | Op::FwPublic | Op::SmartScreen | Op::Pua | Op::EdgeSmartScreen | Op::EdgePua | Op::Cfa | Op::MemoryIntegrity => security::toggle(op),
@@ -198,7 +185,6 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
                 note(e.to_string());
             }
         }
-        Op::Aurora if winrust_common::style::atmos::current().is_some() => note(look::colors::original_hint().into()),
         Op::Aurora => {
             if let Err(e) = glass::set_aurora_enabled(!glass::aurora_enabled()) {
                 note(e.to_string());

@@ -30,18 +30,6 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
             i18n::style::broadcast();
         }
     }
-    if (msg == WM_THEMECHANGED || (msg == WM_SETTINGCHANGE && wp == 0)) && i18n::style::refresh_windows_look() {
-        // A saved look can change the bar's shape and opacity too, not just its RGB palette.
-        winrust_common::dwrite::invalidate_formats();
-        icon_contrast::clear_cache(); tray_grid::invalidate();
-        if BAR.load(Relaxed) != 0 { relook(true); }
-        i18n::style::broadcast();
-        fly::invalidate();
-        for popup in [SWWND.get(), thumbs::PVWND.get(), TIPWND.get(), TRAYFLY.get()] {
-            if !popup.is_null() && IsWindowVisible(popup) != 0 { InvalidateRect(popup, null(), 0); }
-        }
-        notify_ui::on_theme_changed();
-    }
     // another program (Settings) changed the look: the bar moves, resizes and repaints at once
     if msg == i18n::style::msg() && BAR.load(Relaxed) == hwnd as isize {
         i18n::style::reload();
@@ -295,6 +283,6 @@ unsafe fn reload_bar_opts(hwnd: HWND, hint: usize) {
     if hint == 1 { island::preview_size(next[Opt::IslandAlertSize as usize]); } else { island::update(); }
     if diff(Opt::NeverCombine) || diff(Opt::SideTitles) || diff(Opt::AppIconPx) || diff(Opt::JoinCopies) { refresh_buttons(); }
     if diff(Opt::NotifySide) || diff(Opt::NoToasts) || diff(Opt::FloatDock) { notify_ui::on_theme_changed(); }
-    sync_glass_diffs(&old, &next); second::invalidate();
+    second::invalidate();
     if second::follow_settings() | clock_changed | moved || old != next { relook(true); }
 }

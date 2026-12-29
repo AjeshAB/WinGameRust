@@ -29,8 +29,6 @@
   <a href="CODE_SIGNING.md">Code signing policy</a>
 </p>
 
-<p align="center"><b>English</b> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.ja.md">日本語</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.zh.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.de.md">Deutsch</a></p>
-
 <p align="center"><img src="docs/screenshots/taskbar.webp" alt="WinRust desktop in the Normal style: Rust Explorer and Settings over a blue and orange wallpaper, with the bar along the bottom showing app icons, CPU and memory" width="100%"></p>
 
 > [!WARNING]
@@ -50,7 +48,6 @@
 - [Antivirus warnings](#antivirus-warnings)
 - [Remove](#remove)
 - [What gets installed](#what-gets-installed)
-- [Styles](#styles)
 - [Benchmark](#benchmark)
 - [Community](#community)
 - [Star History](#star-history)
@@ -63,7 +60,7 @@
 
 ## Why WinRust
 
-<p align="center"><b>185×</b> faster search · <b>46 MB</b> shell memory · <b>13</b> styles · <b>15</b> languages</p>
+<p align="center"><b>185×</b> faster search · <b>46 MB</b> shell memory · <b>15</b> languages</p>
 
 <table>
 <tr>
@@ -73,7 +70,7 @@
 </tr>
 <tr>
 <td width="33%" valign="top"><b>Reversible</b><br>Every value is saved before it changes and put back on uninstall. One button removes everything.</td>
-<td width="33%" valign="top"><b>Yours</b><br>Thirteen styles plus saved looks, including the Liquid Glass Oxid dock (BETA), any colour, the bar on any edge, 15 languages.</td>
+<td width="33%" valign="top"><b>Yours</b><br>One dark look in any colour, the bar on any edge, 15 languages.</td>
 <td width="33%" valign="top"><b>Together</b><br>Help, ideas and setups in English and Russian on <a href="https://discord.gg/5H4r7kBsxP">Discord</a>.</td>
 </tr>
 </table>
@@ -87,7 +84,7 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/settings.webp" alt="WinRust Settings Display & System overview with sidebar navigation and cards for Display, Sound, Power & storage, Network, Windows Update and Security"><br><sub><b>Settings</b> · Sidebar navigation and Display &amp; System overview</sub></td>
-<td width="50%" valign="top"><img src="docs/screenshots/personalization.webp" alt="The Personalization page of WinRust Settings with previews of all 13 styles"><br><sub><b>Personalization</b> · All 13 styles, your own colors, the language</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/personalization.webp" alt="The Personalization page of WinRust Settings"><br><sub><b>Personalization</b> · All 13 styles, your own colors, the language</sub></td>
 </tr>
 </table>
 
@@ -190,32 +187,6 @@ Recycle Bin, WSL and OneDrive in the left pane; Open in Terminal / VS Code; opti
 </details>
 
 <details>
-<summary><b>wiztree</b> · A disk-usage map ("WinRust Disk" in Start)</summary>
-<br>
-
-**What it changes in Windows:** Nothing, apart from the file and a shortcut
-
-</details>
-
-<details>
-<summary><b>photoview</b> · A fast photo viewer</summary>
-<br>
-
-**What it changes in Windows:** Adds it to "Open with" (it does not become the default)
-
-</details>
-
-<details>
-<summary><b>wintools</b> · Own Notepad, Calculator, Registry Editor, Event Viewer, Device Manager, Disk Management, media player and notification popups</summary>
-<br>
-
-Disk Management formats, resizes, creates and deletes only non-system volumes; notifications show only its own
-
-**What it changes in Windows:** Follow the chosen WinRust style. Replaces Notepad, Calculator, regedit, Event Viewer, Device Manager, Disk Management and Windows Media Player through IFEO; uninstall brings them back
-
-</details>
-
-<details>
 <summary><b>rust-settings</b> · Settings in Rust</summary>
 <br>
 
@@ -231,7 +202,7 @@ Settings in Rust: display (resolution, refresh rate), sound (volume), power plan
 <summary><b>rust-shortcuts</b> · Shortcut settings (<code>WinRust Shortcuts</code> in the Start menu)</summary>
 <br>
 
-Shortcut settings (`WinRust Shortcuts` in the Start menu): view and customize global and in-window shortcuts for the 6 WinRust tools in the registry (`rust-search`, `topbar`, `rust-explorer`, `rtaskmgr-win32`, `photoview`, `wiztree`), with key recording, conflict checks, live reload, and reset to defaults. Intentionally excluded from `%APPDATA%\WinRust\shortcuts.txt`: standard Windows/dialog/OS shell keys (`Ctrl+C`/`X`/`V`/`A`, `Esc`, `Shift+Delete`, `Alt+Tab`, `Win+1..9`, etc.), `wintools`, `rust-settings`, and `rust-search` mod hotkeys.
+Shortcut settings (`WinRust Shortcuts` in the Start menu): view and customize global and in-window shortcuts for the 4 WinRust tools in the registry (`rust-search`, `topbar`, `rust-explorer`, `rtaskmgr-win32`), with key recording, conflict checks, live reload, and reset to defaults. Intentionally excluded from `%APPDATA%\WinRust\shortcuts.txt`: standard Windows/dialog/OS shell keys (`Ctrl+C`/`X`/`V`/`A`, `Esc`, `Shift+Delete`, `Alt+Tab`, `Win+1..9`, etc.), `wintools`, `rust-settings`, and `rust-search` mod hotkeys.
 
 **What it changes in Windows:** Nothing, apart from the file, a shortcut, and `%APPDATA%\WinRust\shortcuts.txt`.
 
@@ -245,70 +216,9 @@ Shortcut settings (`WinRust Shortcuts` in the Start menu): view and customize gl
 
 </details>
 
-<details>
-<summary><b>purge</b> · Removes the bundled junk like Tiny11 does · <b>IRREVERSIBLE, no undo</b></summary>
-<br>
-
-Removes the bundled junk like Tiny11 does: Clipchamp, News, Weather, Xbox overlays, Cortana, Widgets, Skype and more, plus telemetry tasks
-
-**What it changes in Windows:** **IRREVERSIBLE, no undo.** Apps are removed for all users and from the image; the Store, Settings, Start and runtimes stay. Run `purge.exe` first: it only lists. **Command line only:** `install purge --yes` (OneDrive, Edge and apps in everyday use such as Outlook and Teams: `purge.exe --apply --onedrive --edge --all`)
-
-</details>
-
 On the WinRust desktop, right-click empty space and enable **Use WinRust theme for icon menus** to match the top level of icon context menus to the active look. This is off by default and takes effect the next time you open a menu. Shell commands and extension submenus keep their native behavior; extensions that draw their own items still draw them.
 
-Every change except `purge` is reversible: uninstall puts back the values that were there before.
-
-## Styles
-
-The gear at the left end of the bar opens **Bar settings**; a style picked on its **Theme** page applies at once to the bar, the file manager (rust-explorer) and the search window (Alt+Space):
-
-<table>
-<tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/normal.webp" alt="Normal"><br><b>Normal</b><br><sub>Windows 11 blue, the bar at the bottom</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/terminal.webp" alt="Terminal"><br><b>Terminal</b><br><sub>Green on black, Consolas, square corners</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/dock.webp" alt="Floating dock"><br><b>Floating dock</b><br><sub>A pill-shaped bar in the middle; maximized windows get the whole screen, the dock slides away over them and comes back at the bottom edge</sub></td>
-</tr>
-<tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/tiling.webp" alt="Tiling"><br><b>Tiling</b><br><sub>A thin bar at the top, amber accent, rounded like Normal; "Tile the windows" puts the open windows side by side</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/road.webp" alt="White road"><br><b>White road</b><br><sub>Light ivory with gold: faint low-poly triangles, some traced in gold, behind the bar, its panels and rust-settings</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/ruby.webp" alt="Ruby"><br><b>Ruby</b><br><sub>Deep garnet with a bright ruby accent: a smooth top-to-bottom gradient with a soft gloss, behind the bar and its panels</sub></td>
-</tr>
-<tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win98.webp" alt="Windows 98"><br><b>Windows 98</b> (BETA)<br><sub>Classic grey with a navy accent, square corners, Tahoma. 3D bevels on the bar and Explorer</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win7.webp" alt="Windows 7"><br><b>Windows 7</b><br><sub>Aero-like glass blue with white text</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-light.webp" alt="Windows 11 Light"><br><b>Windows 11 Light</b><br><sub>The light greys of Windows 11 with a blue accent</sub></td>
-</tr>
-<tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/win11-dark.webp" alt="Windows 11 Dark"><br><b>Windows 11 Dark</b><br><sub>The dark greys of Windows 11 with a light blue accent</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/oxid.webp" alt="Oxid"><br><b>Oxid</b> (BETA; by <a href="https://github.com/bloodyhill">@bloodyhill</a>)<br><sub>Liquid Glass dock and panels rendered on the GPU; the glass can be turned off</sub></td>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/sakura.webp" alt="Sakura"><br><b>Sakura</b><br><sub>Pale pink with a soft gradient from pink to lilac</sub></td>
-</tr>
-<tr>
-<td width="33%" valign="top"><img src="docs/screenshots/styles/lagoon.webp" alt="Lagoon"><br><b>Lagoon</b><br><sub>Deep teal with a gradient from green to blue</sub></td>
-</tr>
-</table>
-
-**Caelestia** puts the bar on the left inside a rounded screen frame, colored from the wallpaper. While it is selected, **Settings → Personalization** offers **Dynamic Color Scheme** (Auto, Light or Dark). Every WinRust program showing the style takes these colors, with or without the bar; the bar also switches Windows to match. To replace an app's icon on this bar, put an SVG in `%LOCALAPPDATA%\caelestia-icons\` named after the app's executable (`code.exe` uses `code.svg`); only `<path>` elements are read, and they are drawn in the accent color. PNG files work too.
-
-<details>
-<summary><b>Saved looks, theme files, and preview transparency</b></summary>
-
-The settings window also sets the bar position (bottom, top, left or right: a side bar shows icons only and the panels open next to it), icon size, and auto-hide. Win+Alt+T tiles the open windows.
-
-To change looks with Windows, open **Saved looks → Follow Windows** and choose a saved look for both **Light** and **Dark**. WinRust uses the Windows **app** mode, including when Windows uses different app and system modes. **Use the fixed look** restores your previous manual settings. Picking a theme or applying a look directly also exits automatic switching.
-
-The optional `%ProgramData%\WinRust\windows-looks.txt` contains `light=<saved look name>` and `dark=<saved look name>`, one per line. An incomplete pair or a deleted look leaves the fixed appearance in use. Switching Windows modes does not write the saved looks or the manual appearance files.
-
-The choice is stored in `%ProgramData%\WinRust\style.txt`.
-
-For a teal floating dock, append the two lines from [Mist Teal](assets/themes/mist-teal.txt) to `%ProgramData%\WinRust\themes.txt` (a UTF-8 text file). Open **Bar settings → Saved looks** and pick **Mist Teal Light** or **Mist Teal Dark**.
-
-[Resource colors](assets/themes/resource-colors.txt) adds ten more the same way: **Resource Blue**, **Purple**, **Green**, **Amber** and **Red**, each in Light and Dark. There is one color for each resource of a PC: CPU, memory, disk, network and GPU. They color the bar, the file manager, search and tools such as Notepad and Calculator; the Task Manager keeps its own colors. For a look of your own, copy a line and change its name and the `RRGGBB` values.
-
-Turn on **Transparent preview background** in the bar settings (transparency section) to make the edges of Alt+Tab and taskbar window previews translucent. Window cards, titles and live thumbnails stay solid. This option is off by default and independent of **Bar opacity**.
-
-</details>
+Every change is reversible: uninstall puts back the values that were there before.
 
 ## Benchmark
 
@@ -406,18 +316,12 @@ flowchart LR
     rsshell["rs-shell"]
     search["rust-search"]
     launcher["rs-launcher"]
-    oxid["oxid-settings"]
-    spotify["view-bar-spotify"]
   end
 
   subgraph tools["Apps and tools"]
     taskmgr["rtaskmgr-win32"]
     rsdu["rs-du"]
-    wiztree["wiztree"]
-    photoview["photoview"]
-    wintools["wintools"]
     settings["rust-settings"]
-    wallpaper["rs-wallpaper"]
     shortcuts["rust-shortcuts"]
   end
 
@@ -425,20 +329,14 @@ flowchart LR
   installer --> explorer
   installer --> search
   installer --> taskmgr
-  installer --> wintools
   installer --> settings
   installer --> shortcuts
-  installer --> wiztree
-  installer --> photoview
 
   topbar --> reshell
   topbar --> rsdu
-  topbar --> oxid
-  topbar --> spotify
   explorer --> rsshell
   search --> launcher
   taskmgr --> rsdu
-  settings --> wallpaper
 ```
 
 Every component is embedded in the one installer and installed in dependency order. Each plugin saves the Windows values it changes, so uninstall can put them back.
@@ -450,7 +348,7 @@ src/            the installer (plugin-launcher.exe)
   main.rs         the plugin table PLUGINS: name, texts, install/uninstall pair, icon
   install/        what each plugin changes and how it is undone (one file per plugin)
   cli.rs, ui.rs   the command line and the window; both call the same install functions
-common/         winrust-common: language switch (t!/tf!: 15 languages), UI styles and palettes, reg.exe output parser, NTFS MFT reader
+common/         winrust-common: language switch (t!/tf!: 15 languages), the UI palette, reg.exe output parser, NTFS MFT reader
 plugins/        sources of every plugin, each its own crate
 ReShell/        reshell (desktop hotkeys, topbar safety net), ships with topbar
 payload.txt     the exes embedded into the installer, and where the build puts them

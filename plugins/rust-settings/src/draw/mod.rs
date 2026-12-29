@@ -34,7 +34,7 @@ pub(crate) struct Theme {
 pub(super) fn theme_for(p: &winrust_common::style::Pal, s: winrust_common::style::Style, custom_bg: Option<u32>, aurora_on: bool, card: u32) -> Theme {
     use winrust_common::style as st;
     let (good, warn, bad) = (st::GOOD, st::WARN, st::BAD);
-    let (glass, light, white) = (glass::use_aurora(s, aurora_on), s.light(), rgb(255, 255, 255));
+    let (glass, light, white) = (glass::use_aurora(s, aurora_on), false, rgb(255, 255, 255));
     if !glass {
         let bg = glass::solid_base_color(p.bg, custom_bg);
         let up = |t: f32| mix(bg, p.text, t);
@@ -50,14 +50,6 @@ pub(super) fn theme_for(p: &winrust_common::style::Pal, s: winrust_common::style
 pub(super) fn theme() -> Theme {
     use winrust_common::style as st;
     let s = st::style();
-    if let Some(at) = st::atmos::current() {
-        let p = at.pal;
-        return Theme {
-            themed: true, online: Some(at.online), good: at.good, warn: at.warn, bad: at.bad, on_accent: p.bg,
-            bg: p.bg, card: at.surface, sep: p.line, hover: p.hover, accent: p.accent,
-            fg: p.text, dim: p.dim, off: mix(p.bg, p.text, 0.24), square: s.square(), glass: false, light: false,
-        };
-    }
     theme_for(st::pal(), s, st::custom_colors().map(|c| c[0]), glass::aurora_enabled(), st::card())
 }
 
@@ -190,12 +182,6 @@ pub(super) fn arr_box(a: &App, cw: i32) -> Option<RECT> {
     Some(RECT { left: cl + p(16), top: top + p(10), right: cr - p(16), bottom: top + p(ROW_H * 4) - p(10) })
 }
 
-fn window_alpha(themed: bool, transparency: u8) -> u8 {
-    if !themed { return 255; }
-    let percent = transparency.min(winrust_common::style::atmos::MAX_TRANSPARENCY);
-    (255 * (100 - u32::from(percent)) / 100) as u8
-}
-
 /// Dark or light borders, the border's colour and round corners (Windows 11; older Windows ignores the calls).
 pub(super) fn frame_color(t:&Theme) -> u32 {
     mix(t.bg,t.fg,if t.light {0.2} else {0.32})
@@ -212,16 +198,10 @@ pub(super) unsafe fn frame(hwnd: HWND) {
     set(DWMWA_BORDER_COLOR,if compact { DWMWA_COLOR_NONE } else { if t.themed { t.sep } else { frame_color(&t) } });
     let corner = if compact || t.square { DWMWCP_DONOTROUND } else { DWMWCP_ROUND };
     set(DWMWA_WINDOW_CORNER_PREFERENCE,corner as u32);
-    // The Settings window starts opaque. Remove layering again when the preset is disabled.
-    let alpha = window_alpha(t.themed, winrust_common::style::atmos::config().transparency);
+    // An earlier WinRust preset could leave the window layered: it is opaque now.
     unsafe {
         let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
-        let opaque = ex & !WS_EX_LAYERED;
-        let next = if alpha < 255 { opaque | WS_EX_LAYERED } else { opaque };
-        if ex != next { SetWindowLongW(hwnd, GWL_EXSTYLE, next as i32); }
-        if alpha < 255 && SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA) == 0 {
-            SetWindowLongW(hwnd, GWL_EXSTYLE, opaque as i32);
-        }
+        if ex & WS_EX_LAYERED != 0 { SetWindowLongW(hwnd, GWL_EXSTYLE, (ex & !WS_EX_LAYERED) as i32); }
     }
 }
 
@@ -231,7 +211,7 @@ pub(super) fn refresh_fonts() {
     thread_local! {
         static LAST_FACE: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
     }
-    let mono = winrust_common::style::style().mono() || winrust_common::style::atmos::current().is_some();
+    let mono = false;
     let face = winrust_common::style::ui_face();
     APP.with_borrow_mut(|a| {
         let same_face = LAST_FACE.with_borrow(|f| f.as_str() == face);
@@ -270,7 +250,6 @@ mod paint;
 mod popups;
 mod rows;
 mod values;
-mod video;
 
 pub(super) use cache::clear_caches;
 #[cfg(test)]
@@ -283,15 +262,6 @@ pub(super) use values::stale;
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn transparency_is_opt_in_and_never_hides_the_window() {
-        assert_eq!(window_alpha(false, 35), 255);
-        assert_eq!(window_alpha(true, 0), 255);
-        assert_eq!(window_alpha(true, 20), 204);
-        assert_eq!(window_alpha(true, 35), 165);
-        assert_eq!(window_alpha(true, 255), 165);
-    }
 
     #[test]
     fn the_content_column_stays_beside_the_sidebar_at_every_scale() {
@@ -307,9 +277,8 @@ mod tests {
 
     #[test]
     fn theme_switches_between_aurora_and_solid_background() {
-        use winrust_common::style::{ALL, PALS, Style};
-        let pal = |s: Style| &PALS[ALL.iter().position(|&v| v == s).unwrap()];
-        let norm = pal(Style::Normal);
+        use winrust_common::style::{PAL, Style};
+        let norm = &PAL;
         let card_dark = mix(norm.bg, norm.text, 0.06);
 
         let aurora = theme_for(norm, Style::Normal, None, true, card_dark);
@@ -325,10 +294,5 @@ mod tests {
         let solid_custom = theme_for(norm, Style::Normal, Some(custom), false, mix(custom, norm.text, 0.06));
         assert!(!solid_custom.glass);
         assert_eq!(solid_custom.bg, custom);
-
-        let light = theme_for(pal(Style::Win11Light), Style::Win11Light, None, false, rgb(255, 255, 255));
-        assert!(!light.glass && light.light);
-        assert_eq!(light.bg, rgb(243, 243, 243));
-        assert_eq!(light.card, rgb(255, 255, 255));
     }
 }

@@ -11,7 +11,7 @@ use super::*;
 
 /// A raised rounded surface: a hairline edge (a soft shadow on the light style) around `base`.
 pub(super) unsafe fn surface(dc: HDC, rc: RECT, base: u32, rad: i32) {
-    let light = style().light();
+    let light = false;
     if light {
         fill(dc, RECT { top: rc.top + sc(1), bottom: rc.bottom + sc(2), ..rc }, mix(pal().bg, pal().dim, 0.16), rad);
     }
@@ -21,13 +21,13 @@ pub(super) unsafe fn surface(dc: HDC, rc: RECT, base: u32, rad: i32) {
 
 /// The hairline edge of a card: the light style draws a line, the dark one lifts the base a little.
 pub(super) fn edge(base: u32) -> u32 {
-    if style().light() { mix(pal().bg, pal().line, 0.9) } else { mix(base, pal().text, 0.07) }
+    if false { mix(pal().bg, pal().line, 0.9) } else { mix(base, pal().text, 0.07) }
 }
 
 /// A raised rounded surface with an explicit edge: the tiles of the quick panel turn their edge accent-coloured
 /// when the switch is on.
 pub(super) unsafe fn panel(dc: HDC, rc: RECT, base: u32, edge: u32, rad: i32) {
-    if style().light() {
+    if false {
         fill(dc, RECT { top: rc.top + sc(1), bottom: rc.bottom + sc(2), ..rc }, mix(pal().bg, pal().dim, 0.16), rad);
     }
     fill(dc, rc, edge, rad);
@@ -150,9 +150,8 @@ unsafe fn paint_panel(hw: HWND, k: Kind, canvas: &mut crate::surface::Surface, c
         crate::liquid::base(hw, bits, cr.right, cr.bottom, glass_radius(k), crate::liquid::Mat::Panel, false);
     } else {
         let d = rr(winrust_common::style::MENU_CORNER_D);
-        fill(dc, cr, if style().light() { mix(pal().bg, pal().dim, 0.3) } else { mix(pal().bg, pal().text, 0.12) }, d);
+        fill(dc, cr, if false { mix(pal().bg, pal().dim, 0.3) } else { mix(pal().bg, pal().text, 0.12) }, d);
         fill(dc, inset(cr, 1), pal().bg, d);
-        crate::paint::atmosphere::flyout_background(dc, inset(cr, 1), win7_start);
     }
     drop(_pb);
     let _pc = crate::liquid::Span::new("  p-content");
@@ -267,7 +266,7 @@ pub(super) unsafe fn track(dc: HDC, rc: RECT, frac: f32) {
     fill(dc, RECT { left: g.left, top: m - th, right: g.thumb_x.max(g.left + 2 * th), bottom: m + th }, pal().accent, 2 * th);
     let kr = sc(10);
     fill(dc, RECT { left: g.thumb_x - kr - 1, top: m - kr, right: g.thumb_x + kr + 1, bottom: m + kr + sc(2) }, mix(card(), 0, 0.22), 2 * kr + 2);
-    fill(dc, RECT { left: g.thumb_x - kr, top: m - kr, right: g.thumb_x + kr, bottom: m + kr }, if style().light() { rgb(255, 255, 255) } else { mix(pal().text, card(), 0.04) }, 2 * kr);
+    fill(dc, RECT { left: g.thumb_x - kr, top: m - kr, right: g.thumb_x + kr, bottom: m + kr }, if false { rgb(255, 255, 255) } else { mix(pal().text, card(), 0.04) }, 2 * kr);
 }
 
 /// Corner radius of a panel of glass: menus are tighter, like a Mac's.
@@ -281,7 +280,7 @@ fn glass_radius(k: Kind) -> i32 {
 
 #[test]
 fn small_text_on_the_lit_row_is_readable_in_every_style() {
-    use winrust_common::style::{MAC_LIGHT, PALS};
+    use winrust_common::style::PAL;
     let luminance = |c: u32| {
         let part = |shift: u32| {
             let v = ((c >> shift) & 255) as f32 / 255.0;
@@ -289,11 +288,10 @@ fn small_text_on_the_lit_row_is_readable_in_every_style() {
         };
         0.2126 * part(0) + 0.7152 * part(8) + 0.0722 * part(16)
     };
-    for p in PALS.iter().chain([&MAC_LIGHT]) {
-        let card = if luminance(p.bg) > 0.4 { rgb(255, 255, 255) } else { mix(p.bg, p.text, 0.06) };
-        let hovered = mix(mix(card, p.accent, 0.2), p.text, 0.05); // as `paint_menu` draws the current row under the pointer
-        let (a, b) = (luminance(lit_dim(p.dim, p.text)), luminance(hovered));
-        let contrast = (a.max(b) + 0.05) / (a.min(b) + 0.05);
-        assert!(contrast >= 4.5, "{contrast:.2} with the accent {:06x}", p.accent);
-    }
+    let p = &PAL;
+    let card = if luminance(p.bg) > 0.4 { rgb(255, 255, 255) } else { mix(p.bg, p.text, 0.06) };
+    let hovered = mix(mix(card, p.accent, 0.2), p.text, 0.05); // as `paint_menu` draws the current row under the pointer
+    let (a, b) = (luminance(lit_dim(p.dim, p.text)), luminance(hovered));
+    let contrast = (a.max(b) + 0.05) / (a.min(b) + 0.05);
+    assert!(contrast >= 4.5, "{contrast:.2} with the accent {:06x}", p.accent);
 }

@@ -893,7 +893,7 @@ fn lagoon_40_theme_has_no_opacity_clamp_and_applies_glow_tint() {
         dim: rgb(128, 176, 178), good: winrust_common::style::GOOD,
         warn: winrust_common::style::WARN, bad: winrust_common::style::BAD,
         square: false, glass: false, light: false, opacity: 40,
-        glows: winrust_common::style::Style::Lagoon.glows(),
+        glows: Some([rgb(20, 214, 190), rgb(36, 132, 224), rgb(110, 232, 170)]),
     };
     let tc = ThemeColors::from_theme(&th, 1.0);
     assert_eq!(tc.surf_a.round() as u8, 102); // exact parity with bar_alpha_of(40) == 102 (no .max(78) clamp)

@@ -11,7 +11,7 @@ parts of Windows. Each program is its own exe; none of them links to another. Th
 | Install code | `src/install/` | Per plugin: what it changes in Windows and how that is undone. See `src/install/AGENTS.md`. |
 | Shared crate | `common/` | `winrust-common`: translations, style, registry, services, MFT, change journal format. See `common/AGENTS.md`. |
 | Programs | `plugins/*`, `ReShell/` | The exes that run on the user's machine. |
-| Glass UI | `vendor/rust-glass` | Renderer for the macOS-style look (used by topbar and oxid-settings). Own project, not in the workspace. Surface acquisition failures (`Outdated`/`Lost`/errors in `src/app.rs`) use bounded retries (`MAX_SURFACE_RETRIES = 4`) with exponential backoff via `wake_at`, resetting on `Success`/`Suboptimal` or window events (`Resized`, `Focused(true)`, `ScaleFactorChanged`, `Occluded(false)`). |
+| Glass UI | `vendor/rust-glass` | Renderer of the old macOS-style dock, still linked by topbar while that dead code is there. Own project, not in the workspace. |
 | Signing tool | `tools/winrust-sign` | Signs the update manifest and checks it. |
 | Mods | `mods/` | Scripts for rust-search (`.rhai`, `.txt`) plus the signed list of reviewed ones. |
 
@@ -24,14 +24,9 @@ parts of Windows. Each program is its own exe; none of them links to another. Th
 | `topbar` | `topbar.exe`, `reshell.exe` | The taskbar replacement and its hotkey helper. `plugins/topbar/AGENTS.md`. |
 | `rust-explorer` | `rust-explorer.exe`, `rs-shell.exe` | File manager, desktop and shell replacement. `plugins/rust-explorer/AGENTS.md`. |
 | `rust-explorer-app` | `rust-explorer.exe` | The same file manager without replacing Explorer. |
-| `wiztree` | `wiztree.exe` | Disk usage treemap from the NTFS MFT, or a directory walk on ReFS and other file systems (`common::mft`). |
-| `photoview` | `photoview.exe` | Image viewer (WIC). |
-| `rust-settings` | `rust-settings.exe`, `rs-wallpaper.exe` | Settings app. `plugins/rust-settings/AGENTS.md`. `rs-wallpaper.exe` plays video wallpapers behind the desktop icons; the two talk through `%APPDATA%\WinRust\wallpaper.txt` (`common/src/live_wallpaper.rs`). |
+| `rust-settings` | `rust-settings.exe` | Settings app. `plugins/rust-settings/AGENTS.md`. |
 | `rust-shortcuts` | `rust-shortcuts.exe` | Keyboard shortcut settings UI backed by `%APPDATA%\WinRust\shortcuts.txt` (`common/src/shortcuts.rs`). See `docs/agents/shortcuts.md`. |
-| `wintools` | `wintools.exe` | Notepad, calculator, registry editor, event viewer and other small tools. `plugins/wintools/AGENTS.md`. |
-| `debloat`, `purge` | `debloat.exe`, `purge.exe` | Turn off / remove Windows junk. `purge` has no undo. |
-| (no entry) | `oxid-settings.exe` | Settings dock for the glass style, installed with topbar. `plugins/oxid-settings/src/bg.rs` debounces `save_glass`/`write_accent`/`broadcast` (140 ms, flushed on close and bar switch) and runs wallpaper decoding and `dock_seen()` polling off the UI thread (headless `--shot` stays synchronous). |
-| (no entry) | `rusty-lyrics.exe` | Synced Spotify lyrics over the bar, installed with topbar, off until the user switches it on. `plugins/rusty-lyrics/README.md`. |
+| `debloat` | `debloat.exe` | Turns off Windows junk. |
 
 ## How the pieces connect
 
@@ -66,13 +61,6 @@ same `Rec` map and `totals` aggregation.
   a directory's own size is zero.
 - `rs-du` keeps warnings on stderr so `--json` on stdout stays valid. `WinRust Disk` shows the first scan issue and the number of
   additional issues in its status line. The same limitations are listed in `plugins/rs-du/README.md`.
-
-## Live wallpaper host (`rs-wallpaper`)
-
-`plugins/rs-wallpaper/src/host.rs` selects the desktop host by window style rather than OS version (sending `0x052C` to `Progman` first in all cases):
-
-- **Windows 11 24H2/25H2 Raised Desktop (`WS_EX_NOREDIRECTIONBITMAP` on `Progman`):** surfaces are created as `WS_EX_LAYERED` (`SetLayeredWindowAttributes` with `LWA_ALPHA` `0xFF`) `WS_CHILD | WS_CLIPSIBLINGS` children of `Progman`, positioned in host client coordinates (handling negative virtual-desktop origins) directly below `SHELLDLL_DefView`. `ZOrderGuard` installs an out-of-context `SetWinEventHook` (`WINEVENT_SKIPOWNPROCESS`, scoped to `Progman`'s PID) that posts a coalesced `WM_ZORDER` to the main message loop; `restack_plan` checks `GetWindow(..., GW_HWNDNEXT)` before calling `SetWindowPos` so restacking is idempotent across single and multi-monitor layouts, and retries transiently if `SHELLDLL_DefView` is not yet present.
-- **Win10 / Win11 <=23H2 Explorer and `rust-explorer --desktop`:** `Progman` does not carry `WS_EX_NOREDIRECTIONBITMAP`, so `rs-wallpaper` uses the legacy `WorkerW` host (child `WorkerW` for `rust-explorer --desktop`, top-level `WorkerW` sibling after `SHELLDLL_DefView` for older Explorer) with `ex_style == 0`, no `WS_EX_LAYERED`, and no WinEvent hook.
 
 ## Where to start for common tasks
 

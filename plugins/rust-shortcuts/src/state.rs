@@ -324,15 +324,15 @@ mod tests {
         a.dpi = 96;
         a.table = sc::defaults();
         a.installed = [true; TOOLS.len()];
-        a.nav = Some(Tool::WizTree);
+        a.nav = Some(Tool::TaskMgr);
         let items = visible_items(&a);
-        assert_eq!(items.len(), 3);
+        assert_eq!(items.len(), 4);
         assert_eq!(scroll_bounds(&items, 640).1, 0);
-        assert_eq!(scroll_bounds(&items, HEAD_H + FOOT_H + 16 + ROW_H), (ROW_H, 2 * ROW_H));
-        assert!(matches!(hit_test(&a, 960, 640, SIDE_W + 40, HEAD_H + 20), Some(Hit::Row(Action::DiskUp))));
+        assert_eq!(scroll_bounds(&items, HEAD_H + FOOT_H + 16 + ROW_H), (ROW_H, 3 * ROW_H));
+        assert!(matches!(hit_test(&a, 960, 640, SIDE_W + 40, HEAD_H + 20), Some(Hit::Row(Action::TaskmgrToggle))));
         assert!(matches!(hit_test(&a, 960, 640, 40, 24), Some(Hit::Search)));
 
-        a.recording = Some(Action::DiskUp);
+        a.recording = Some(Action::TaskmgrToggle);
         let right_x = 960 - 24;
         let top = HEAD_H + 8;
         let bot = top + ROW_H;
@@ -378,7 +378,7 @@ mod tests {
         assert!(type_char(&mut a, '\x7F') && a.query.is_empty());
         (0..60).for_each(|_| _ = type_char(&mut a, 'あ'));
         assert_eq!(a.query.chars().count(), 48, "characters, not bytes");
-        a.recording = Some(Action::DiskUp);
+        a.recording = Some(Action::TaskmgrSearch);
         assert!(!should_translate_key(&a) && !type_char(&mut a, 'x'));
     }
 

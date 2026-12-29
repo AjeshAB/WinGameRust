@@ -29,7 +29,7 @@ pub(super) fn contrast_ink(bg: u32) -> u32 {
 }
 
 /// Builds a cached full-dialog backdrop DIB (Aurora or solid/style backdrop + footer band + divider).
-pub(super) unsafe fn build_backdrop(like: HDC, lo: &DialogLayout, c: Colors, dpi: i32) -> Option<(HDC, HBITMAP, HGDIOBJ)> {
+pub(super) unsafe fn build_backdrop(like: HDC, lo: &DialogLayout, c: Colors, _dpi: i32) -> Option<(HDC, HBITMAP, HGDIOBJ)> {
     let (w, h) = (lo.width.max(1), lo.height.max(1));
     unsafe {
         let bi = BITMAPINFO {
@@ -53,10 +53,6 @@ pub(super) unsafe fn build_backdrop(like: HDC, lo: &DialogLayout, c: Colors, dpi
             dst.copy_from_slice(&px);
         } else {
             dst.fill(colorref_to_rgb(c.bg));
-        }
-        let all = RECT { left: 0, top: 0, right: w, bottom: h };
-        if !c.glass && c.use_style_backdrop {
-            crate::style::backdrop(dc, all, dpi.max(96) as f32 / 96.0);
         }
         let mut g = null_mut::<GpGraphics>();
         GdipCreateFromHDC(dc, &mut g);

@@ -35,7 +35,7 @@ pub(crate) struct CardTheme {
 impl CardTheme {
     pub(crate) fn live() -> Self {
         let (p, is_mac, st) = (pal(), mac(), style());
-        let mac_dark = is_mac && !i18n::style::mac_light();
+        let mac_dark = is_mac;
         Self {
             bg: if mac_dark { rgb(22, 22, 26) } else { p.bg },
             line: if mac_dark { rgb(72, 72, 80) } else { p.line },
@@ -49,9 +49,9 @@ impl CardTheme {
             bad: winrust_common::style::BAD,
             square: st.square(),
             glass: is_mac,
-            light: if is_mac { i18n::style::mac_light() } else { st.light() },
+            light: false,
             opacity: if is_mac { 92 } else { i18n::style::bar_opacity() },
-            glows: if is_mac { None } else { st.glows() },
+            glows: None,
         }
     }
 }

@@ -556,10 +556,10 @@ mod tests {
         assert_eq!(editors::island_opacity_index(101), Some(1));
         assert_eq!(editors::island_opacity_index(1), Some(6));
         assert_eq!(editors::island_opacity_index(51), None); // custom 50%
-        assert_eq!(editors::resolve_island_opacity(0, 0, false), 40);
-        assert_eq!(editors::resolve_island_opacity(0, 101, false), 100);
-        assert_eq!(editors::resolve_island_opacity(100, 1, false), 0);
-        assert_eq!(editors::resolve_island_opacity(100, 56, true), 55);
+        assert_eq!(editors::resolve_island_opacity(0, 0), 40);
+        assert_eq!(editors::resolve_island_opacity(0, 101), 100);
+        assert_eq!(editors::resolve_island_opacity(100, 1), 0);
+        assert_eq!(editors::resolve_island_opacity(100, 56), 55);
 
         // File persistence round-trip (0 deletes file, non-zero writes).
         let dir = std::env::temp_dir().join(format!("wr_island_opacity_opt_test_{}", std::process::id()));

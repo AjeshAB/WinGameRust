@@ -182,7 +182,7 @@ pub(crate) fn stop() {
 
 /// Releases GPU and glass caches whenever the active style or glass settings no longer need them.
 pub(crate) fn sync_gpu() {
-    let style_glass = crate::style().glass();
+    let style_glass = false;
     if !style_glass {
         stop();
     } else if !wanted() {

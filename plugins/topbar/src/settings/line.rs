@@ -75,11 +75,8 @@ impl Line {
         }
     }
 
-    fn paste(&mut self, pasted: &str, mode: Option<FieldMode>, limit: usize) {
-        let add = match mode {
-            Some(FieldMode::Import) => pasted.chars().filter(|c| !c.is_whitespace() && !c.is_control()).collect(),
-            _ => pasted.replace(['\t', '\r', '\n'], " "),
-        };
+    fn paste(&mut self, pasted: &str, _mode: Option<FieldMode>, limit: usize) {
+        let add = pasted.replace(['\t', '\r', '\n'], " ");
         if add.chars().any(|c| !c.is_control()) {
             self.replace(self.range(), &add, limit);
         }
@@ -205,20 +202,18 @@ mod tests {
     #[test]
     fn pastes_keep_field_rules_and_count_characters_after_replacement() {
         let mut line = Line::selected("old".into());
-        line.paste(" 外\t观\n名 ", Some(FieldMode::Rename(0)), 60);
+        line.paste(" 外\t观\n名 ", Some(FieldMode::ShotPrefix), 60);
         assert_eq!(line.text, " 外 观 名 ");
         line.undo();
         line.paste("雨\t100%\n", Some(FieldMode::ShotPrefix), 60);
         assert_eq!(line.text, "雨 100% ");
-        line.undo();
-        line.paste(" A\tB\r\nC ", Some(FieldMode::Import), 1024);
-        assert_eq!(line.text, "ABC");
-        line.paste(&"ü".repeat(1024), Some(FieldMode::Import), 1024);
-        assert_eq!(line.text.chars().count(), 1024);
+        let mut long = Line::selected(String::new());
+        long.paste(&"ü".repeat(1024), None, 64);
+        assert_eq!(long.text.chars().count(), 64);
         let mut name = Line::selected("中".repeat(60));
         name.position(3, false);
         name.position(6, true);
-        name.paste("XY", Some(FieldMode::Rename(0)), 60);
+        name.paste("XY", Some(FieldMode::ShotPrefix), 60);
         assert_eq!(name.text, format!("中X{}", "中".repeat(58)));
     }
 

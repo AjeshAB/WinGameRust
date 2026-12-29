@@ -15,36 +15,11 @@ fn the_slide_stays_inside_its_area_and_comes_back() {
 }
 
 #[test]
-fn look_names_are_clean_and_unique() {
-    let list = vec![i18n::style::Theme { name: "Night".into(), style: i18n::style::Style::Normal, colors: [u32::MAX; 8], opacity: 100 }];
-    assert_eq!(clean_name("  a\tb\n "), "a b");
-    assert_eq!(clean_name(""), "");
-    assert_eq!(unique_look_name(&list, "Day"), "Day");
-    assert_eq!(unique_look_name(&list, "night"), "night (2)");
-}
-
-#[test]
-fn a_look_stays_on_over_another_base_theme() {
-    use i18n::style::{Style, Theme};
-    let mut colors = [u32::MAX; 8];
-    colors[0] = 0x112233;
-    let look = Theme { name: "Mine".into(), style: Style::Normal, colors, opacity: 100 };
-    let mut other = Theme { style: Style::Mac, ..look.clone() };
-    assert!(look_is_on(&look, &look));
-    assert!(look_is_on(&look, &other)); // same colors, Oxid base
-    other.colors[0] = 0x445566;
-    assert!(!look_is_on(&look, &other));
-    let theme_only = Theme { name: "Oxid".into(), style: Style::Mac, colors: [u32::MAX; 8], opacity: 100 };
-    assert!(!look_is_on(&theme_only, &look.clone()));
-    assert!(look_is_on(&theme_only, &Theme { style: Style::Mac, ..theme_only.clone() }));
-}
-
-#[test]
 fn a_sections_reset_covers_the_options_its_rows_set() {
     let reset = include_str!("reset.rs");
     // one section's arm of `reset_section`: from its number to the next one's
     let arm = |n: usize| reset.split(&format!("\n        {n} => ")).nth(1).unwrap().split(&format!("\n        {} => ", n + 1)).next().unwrap();
-    let missed: Vec<&str> = [(0, "FlatBar"), (0, "NoTrayLine"), (2, "NavigationIconPx"), (3, "NoStartSearch"), (3, "StartWin7"), (3, "StartRecent"), (3, "HideStartPower"), (3, "NoBarHibernate"), (3, "NoBatteryPct"), (3, "VramWidget"), (3, "NoDeviceBattery"), (4, "DragCancel"), (4, "NoEmoji"), (4, "NoVolKeys"), (4, "NoWinNum"), (4, "WheelVolIcon"), (4, "WheelBright"), (4, "NoAlwaysOnTopBorder"), (5, "IslandRest"), (6, "RecNoSound"), (2, "HideSlide"), (2, "StartLogo"), (3, "ClassicFlyouts"), (10, "CalClock"), (10, "CalNoReminders"), (10, "CalNoNotifs"), (5, "IslandOpacity"), (6, "RecAutoCopy")]
+    let missed: Vec<&str> = [(0, "FlatBar"), (0, "NoTrayLine"), (1, "NavigationIconPx"), (2, "NoStartSearch"), (2, "StartWin7"), (2, "StartRecent"), (2, "HideStartPower"), (2, "NoBarHibernate"), (2, "NoBatteryPct"), (2, "VramWidget"), (2, "NoDeviceBattery"), (3, "DragCancel"), (3, "NoEmoji"), (3, "NoVolKeys"), (3, "NoWinNum"), (3, "WheelVolIcon"), (3, "WheelBright"), (3, "NoAlwaysOnTopBorder"), (4, "IslandRest"), (5, "RecNoSound"), (1, "HideSlide"), (1, "StartLogo"), (2, "ClassicFlyouts"), (9, "CalClock"), (9, "CalNoReminders"), (9, "CalNoNotifs"), (4, "IslandOpacity"), (5, "RecAutoCopy")]
         .into_iter()
         .filter(|&(s, o)| !arm(s).contains(&format!("Opt::{o}")))
         .map(|(_, o)| o)
@@ -132,15 +107,10 @@ fn every_section_has_a_title_and_rows() {
 
 #[test]
 fn navigation_icons_have_a_separate_size_picker() {
-    let page = unsafe { rows(2) };
+    let page = unsafe { rows(1) };
     let row = page.iter().find(|r| r.label == "Значки кнопок панели").expect("navigation icon size picker");
     let Kind::Choice(values, _) = &row.kind else { panic!("expected size choices") };
     assert_eq!(values, &["Как у значков", "16 px", "20 px", "24 px", "28 px", "32 px"]);
-}
-
-#[test]
-fn oxid_uses_its_official_name_in_the_theme_picker() {
-    assert_eq!(style_name(i18n::style::Style::Mac), "Oxid");
 }
 
 #[test]
@@ -207,7 +177,7 @@ fn the_wheel_glides_to_its_place_and_stops_there() {
 
 #[test]
 fn system_icon_choices_are_in_persisted_order() {
-    let page = unsafe { rows(2) };
+    let page = unsafe { rows(1) };
     let row = page.iter().find(|r| r.label == "Системные значки").unwrap();
     let Kind::Choice(values, _) = &row.kind else { panic!("expected system icon themes") };
     assert_eq!(values, &["Classic", "Lucide", "Fluent", "Rounded", "ItsHover", "Compact"]);
@@ -216,7 +186,7 @@ fn system_icon_choices_are_in_persisted_order() {
 
 #[test]
 fn start_power_visibility_toggles_appear_in_buttons_section() {
-    let page = unsafe { rows(3) };
+    let page = unsafe { rows(2) };
     assert!(page.iter().any(|r| r.label == "Кнопки питания в меню Пуск" && matches!(r.kind, Kind::Head)));
     for &id in crate::fly::base_power_order() {
         let (_, label) = crate::fly::power_face(id);
@@ -243,7 +213,7 @@ fn search_on_the_other_monitors_has_its_own_file() {
 #[test]
 fn start_logo_option_and_choices_stay_consistent() {
     assert_eq!(crate::OPTS[Opt::StartLogo as usize].1, "topbar-start-icon.txt");
-    let page = unsafe { rows(2) };
+    let page = unsafe { rows(1) };
     let row = page.iter().find(|r| r.label == "Логотип кнопки «Пуск»").expect("start logo picker");
     let Kind::Choice(values, selected) = &row.kind else { panic!("expected start logo choices") };
     assert_eq!(values, &["Как в теме", "Windows 10", "Windows 11"]);
@@ -256,9 +226,9 @@ fn classic_flyout_and_calendar_options_have_stable_filenames_and_settings_rows()
     assert_eq!(crate::OPTS[Opt::CalClock as usize].1, "topbar-cal-clock.txt");
     assert_eq!(crate::OPTS[Opt::CalNoReminders as usize].1, "topbar-cal-no-reminders.txt");
     assert_eq!(crate::OPTS[Opt::CalNoNotifs as usize].1, "topbar-cal-no-notifs.txt");
-    let tray_page = unsafe { rows(3) };
+    let tray_page = unsafe { rows(2) };
     assert!(tray_page.iter().any(|r| r.label == "Отдельные всплывающие панели звука и сети (Windows 10)" && matches!(r.kind, Kind::Toggle(_))));
-    let clock_page = unsafe { rows(10) };
+    let clock_page = unsafe { rows(9) };
     for label in [
         "Крупные часы с секундами в календаре",
         "Скрыть напоминания в календаре",
@@ -271,7 +241,7 @@ fn classic_flyout_and_calendar_options_have_stable_filenames_and_settings_rows()
 #[test]
 fn bar_hibernate_option_has_stable_filename_and_settings_row() {
     assert_eq!(crate::OPTS[Opt::NoBarHibernate as usize].1, "topbar-no-bar-hibernate.txt");
-    let buttons = unsafe { rows(3) };
+    let buttons = unsafe { rows(2) };
     let row = buttons.iter().find(|r| r.label == "Кнопка гибернации на панели").expect("missing bar hibernate toggle");
     assert!(matches!(row.kind, Kind::Toggle(_)));
 }
@@ -279,7 +249,7 @@ fn bar_hibernate_option_has_stable_filename_and_settings_row() {
 #[test]
 fn island_opacity_option_and_choices_stay_consistent() {
     assert_eq!(crate::OPTS[Opt::IslandOpacity as usize].1, "topbar-island-opacity.txt");
-    let page = unsafe { rows(5) };
+    let page = unsafe { rows(4) };
     let row = page.iter().find(|r| r.label == "Непрозрачность острова").expect("island opacity picker");
     let Kind::Choice(values, _) = &row.kind else { panic!("expected island opacity choices") };
     assert_eq!(values, &["Как у панели", "100 %", "85 %", "70 %", "55 %", "40 %", "0 %"]);
@@ -291,7 +261,7 @@ fn wheel_brightness_option_has_stable_filename_and_settings_row() {
     for (i, &(o, _)) in crate::OPTS.iter().enumerate() {
         assert_eq!(o as usize, i, "OPTS[{i}] does not match Opt discriminant");
     }
-    let page = unsafe { rows(4) };
+    let page = unsafe { rows(3) };
     let row = page.iter().find(|r| r.label == "Колесо на левой половине панели меняет яркость").expect("wheel brightness toggle");
     assert!(matches!(row.kind, Kind::Toggle(_)));
 }

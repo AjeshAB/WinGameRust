@@ -176,7 +176,7 @@ pub(super) unsafe fn crisp_icon(b: &Btn, fallback: HICON) -> HICON {
         0
     } else {
         SCALE.set(BASE.get());
-        let main = i18n::style::lend(None, crate::mac::icon_load_px);
+        let main = crate::mac::icon_load_px();
         SCALE.set(scale);
         -main
     };
