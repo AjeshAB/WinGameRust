@@ -50,9 +50,6 @@ pub(crate) unsafe fn hit(hwnd: HWND, lp: isize) -> Option<usize> {
                 if let Some(i) = desk::gear_at(inside).filter(|_| !st.upd) {
                     return Some(ID_GEAR + i);
                 }
-                if !st.upd && inside(wt_pill_box()) {
-                    return Some(ID_WT_PILL);
-                }
                 if let Some(i) = desk::part_at(inside) {
                     return (!st.upd || STALE[i].load(Relaxed)).then_some(ID_CHECK + i);
                 }
@@ -79,9 +76,6 @@ pub(crate) unsafe fn hit(hwnd: HWND, lp: isize) -> Option<usize> {
             } else if let Some(i) = desk::part_at(inside) {
                 return RESULTS.lock().unwrap().iter().any(|r| r.0 == i && r.2.is_some()).then_some(ID_CHECK + i);
             }
-            if show_default_link() && inside(wide_link_box()) {
-                return Some(ID_DEFAULT_APPS);
-            }
             if inside(back_box()) {
                 return Some(ID_BACK);
             }
@@ -92,11 +86,8 @@ pub(crate) unsafe fn hit(hwnd: HWND, lp: isize) -> Option<usize> {
 }
 
 fn toggle_component(i: usize) {
-    if locked(i) {
-        return;
-    }
     MSG.lock().unwrap().0.clear();
-    let on = if PLUGINS[i].name == "wintools" { wt_toggle_bundle() } else { !SELECTED[i].fetch_xor(true, Relaxed) };
+    let on = !SELECTED[i].fetch_xor(true, Relaxed);
     if on {
         if let Some(other) = exclusive_with(PLUGINS[i].name).and_then(|n| PLUGINS.iter().position(|p| p.name == n)) {
             if SELECTED[other].swap(false, Relaxed) && DRAGGED.get().is_some_and(|(_, dragged, _)| dragged == other) {
@@ -165,7 +156,6 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
         }
         (0, ID_ROLLBACK) => { INFO_OPEN.set(None); confirm_rollback(hwnd); }
         (0, ID_BACK) => { UPD_ONLY.set(false); INFO_OPEN.set(None); HOVER.set(None); repaint(); }
-        (0, ID_WT_PILL) => { if let Some(wt) = wt_index() { INFO_OPEN.set(None); SETTINGS.set(Some(wt)); HOVER.set(None); repaint(); } }
         (0, i) if (ID_GEAR..ID_HELP).contains(&i) => { INFO_OPEN.set(None); SETTINGS.set(Some(i - ID_GEAR)); HOVER.set(None); repaint(); }
         (0, i) if (ID_HELP..ID_CHECK).contains(&i) => {
             let idx = i - ID_HELP;
@@ -191,10 +181,6 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
             repaint();
         }
         (0, ID_MAIN) => { INFO_OPEN.set(None); confirm_apply(hwnd); }
-        (3, ID_DEFAULT_APPS) => {
-            let uri = winrust_common::settings::default_apps_uri("WinRust Notepad");
-            let _ = Command::new(winrust_common::launch::system_program("explorer.exe")).arg(uri).spawn();
-        }
         (3, ID_BACK) => { reset_selection(); MSG.lock().unwrap().0.clear(); PAGE.set(0); HOVER.set(None); repaint(); }
         (3, ID_MAIN) => { DestroyWindow(hwnd); }
         _ => {}

@@ -16,7 +16,7 @@ pub(crate) unsafe fn headline(ui: &Ui, s: &State, over: Option<usize>) {
             let sum = current_summary();
             let sum_text = summary_line(sum);
             let (sub, fg) = if let Some(i) = over {
-                let d = if PLUGINS[i].name == "wintools" { wt_hover_desc(PLUGINS[i].desc.get()) } else { kept_text(PLUGINS[i].name).unwrap_or(PLUGINS[i].desc.get()).to_string() };
+                let d = kept_text(PLUGINS[i].name).unwrap_or(PLUGINS[i].desc.get()).to_string();
                 (d, SOFT)
             } else if !msg.is_empty() {
                 (format!("{msg}\n{sum_text}"), if ok { SOFT } else { red })

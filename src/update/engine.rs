@@ -37,13 +37,15 @@ pub(crate) fn needs_update(name: &str, t: &Path, sha: &str) -> Result<bool, Stri
     match fs::read(t) {
         Ok(b) => Ok(sha256_hex(&b) != sha),
         // a companion that a newer release added to an installed plugin (lives in the same folder as its host exe)
-        Err(e) if e.kind() == ErrorKind::NotFound => Ok(match name {
-            "oxid-settings.exe" | "rusty-lyrics.exe" => t.parent().is_some_and(|d| d.join("topbar.exe").is_file()),
-            "rs-wallpaper.exe" => t.parent().is_some_and(|d| d.join("rust-settings.exe").is_file()),
-            _ => false,
-        }),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(companion_of(name).is_some_and(|host| t.parent().is_some_and(|d| d.join(host).is_file()))),
         Err(e) => Err(format!("{}: {e}", t.display())),
     }
+}
+
+/// The host exe of a file that a newer release may add next to an installed plugin. WinGameRust ships no such companion
+/// today (WinRust's were the glass settings dock, the lyrics and the wallpaper player); add one here when a plugin gains a file.
+fn companion_of(_name: &str) -> Option<&'static str> {
+    None
 }
 
 /// Whether any file of an installed plugin is missing, unreadable, or differs from the copy this installer carries.
@@ -238,15 +240,13 @@ pub(crate) fn check_release_with_policy(
     }
 }
 
-/// Stage 2 after from_self has checked the launcher and version. Only record completion
-/// when all file updates succeeded and the user-owned widget could be checked.
+/// Stage 2 after from_self has checked the launcher and version. Only record completion when all file updates succeeded.
 pub(crate) fn apply_embedded(
     work: &Path,
     own: &str,
     payload: &[(&str, &[u8])],
     targets: impl Fn(&str) -> Vec<PathBuf>,
     place_missing: &impl Fn(&Path, &Path) -> Result<(), String>,
-    update_widget: impl FnOnce() -> Option<Result<bool, String>>,
     write_markers: impl FnOnce() -> Result<(), String>,
 ) -> Result<String, String> {
     let (mut done, mut errs) = (vec![], vec![]);
@@ -273,18 +273,10 @@ pub(crate) fn apply_embedded(
             Err(e) => errs.push(e),
         }
     }
-    let widget = update_widget();
-    match &widget {
-        Some(Ok(true)) => done.push("view-bar-spotify.exe"),
-        Some(Err(e)) => errs.push(e.clone()),
-        _ => {}
-    }
     let msg = if done.is_empty() { String::new() } else { tf!("{own}: обновлено {}", "{own}: updated {}", ar: "{own}: حُدّث {}", ja: "{own}: {} を更新しました", pt: "{own}: atualizado {}", zh: "{own}：已更新 {}", es: "{own}: actualizado {}", de: "{own}: {} aktualisiert", fr: "{own} : {} mis à jour", tr: "{own}: {} güncellendi", tw: "{own}：已更新 {}", uk: "{own}: оновлено {}", pl: "{own}: zaktualizowano {}", done.join(", ")) };
     if errs.is_empty() {
-        if widget.is_some() { // else the next run looks again
-            if let Err(e) = write_markers() {
-                return Err(if msg.is_empty() { e } else { format!("{msg}; {e}") });
-            }
+        if let Err(e) = write_markers() {
+            return Err(if msg.is_empty() { e } else { format!("{msg}; {e}") });
         }
         Ok(msg)
     } else if msg.is_empty() {

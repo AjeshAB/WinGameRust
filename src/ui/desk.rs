@@ -60,12 +60,7 @@ impl State {
             l.word = if self.rm.contains(&i) {
                 Some((t!("Будет удалён", "Will be removed", ar: "سيُزال", ja: "削除されます", pt: "Será removido", zh: "将被移除", es: "Se quitará", de: "Wird entfernt", fr: "Sera supprimé", tr: "Kaldırılacak", tw: "將會移除", uk: "Буде видалено", pl: "Zostanie usunięte"), true))
             } else if self.add.contains(&i) {
-                let msg = if PLUGINS[i].name == "wintools" && wt_action() == WtAction::Reconfigure {
-                    t!("Будет обновлён", "Will be updated", ja: "更新されます", pt: "Será atualizado", zh: "将被更新", es: "Se actualizarán", tw: "將會更新", uk: "Буде оновлено", de: "Wird aktualisiert", pl: "Zostanie zaktualizowane")
-                } else {
-                    t!("Будет установлен", "Will be installed", ar: "سيُثبّت", ja: "インストールされます", pt: "Será instalado", zh: "将被安装", es: "Se instalará", de: "Wird installiert", fr: "Sera installé", tr: "Yüklenecek", tw: "將會安裝", uk: "Буде встановлено", pl: "Zostanie zainstalowane")
-                };
-                Some((msg, false))
+                Some((t!("Будет установлен", "Will be installed", ar: "سيُثبّت", ja: "インストールされます", pt: "Será instalado", zh: "将被安装", es: "Se instalará", de: "Wird installiert", fr: "Sera installé", tr: "Yüklenecek", tw: "將會安裝", uk: "Буде встановлено", pl: "Zostanie zainstalowane"), false))
             } else {
                 installed.then(|| (here(), false))
             };
@@ -119,7 +114,6 @@ pub(super) fn primary() -> (String, u8) {
         (0, 0) if !rows().any(|i| INSTALLED[i].load(Relaxed)) => (t!("Ничего не выбрано", "Nothing selected", de: "Nichts ausgewählt", ar: "لم يُحدّد شيء", ja: "未選択", pt: "Nada selecionado", zh: "未选择", es: "No hay nada seleccionado", tw: "未選取任何項目", uk: "Нічого не вибрано", pl: "Nic nie wybrano").into(), 3),
         (0, 0) if any_stale() => (t!("Обновить…", "Update…", de: "Aktualisieren…", ar: "تحديث…", ja: "更新…", pt: "Atualizar…", zh: "更新…", es: "Actualizar…", tw: "更新…", uk: "Оновити…", pl: "Zaktualizuj…").into(), 0),
         (0, 0) => (t!("Всё актуально", "Up to date", ar: "محدّث", ja: "最新です", pt: "Atualizado", zh: "已是最新", es: "Al día", de: "Aktuell", fr: "À jour", tr: "Güncel", tw: "已是最新版本", ko: "최신 상태입니다", uk: "Усе актуально", pl: "Aktualne").into(), 3),
-        (0, 1) if wt_action() == WtAction::Reconfigure && wt_index() == Some(add[0]) => (t!("Применить", "Apply", ja: "適用", pt: "Aplicar", zh: "应用", es: "Aplicar", de: "Anwenden", fr: "Appliquer", tr: "Uygula", tw: "套用", uk: "Застосувати", pl: "Zastosuj").into(), 0),
         (0, a) => (tf!("Установить ({a})", "Install ({a})", ar: "تثبيت ({a})", ja: "インストール ({a})", pt: "Instalar ({a})", zh: "安装（{a}）", es: "Instalar ({a})", de: "Installieren ({a})", fr: "Installer ({a})", tr: "Yükle ({a})", tw: "安裝（{a}）", uk: "Установити ({a})", pl: "Zainstaluj ({a})"), 0),
         (r, 0) => (tf!("Удалить ({r})", "Remove ({r})", ar: "إزالة ({r})", ja: "削除 ({r})", pt: "Remover ({r})", zh: "移除（{r}）", es: "Quitar ({r})", de: "Entfernen ({r})", fr: "Supprimer ({r})", tr: "Kaldır ({r})", tw: "移除（{r}）", uk: "Видалити ({r})", pl: "Usuń ({r})"), 2),
         (r, a) => (tf!("Применить +{a} −{r}", "Apply +{a} −{r}", ar: "تطبيق +{a} −{r}", ja: "適用 +{a} −{r}", pt: "Aplicar +{a} −{r}", zh: "应用 +{a} −{r}", es: "Aplicar +{a} −{r}", de: "Anwenden +{a} −{r}", fr: "Appliquer +{a} −{r}", tr: "Uygula +{a} -{r}", tw: "套用 +{a} −{r}", uk: "Застосувати +{a} −{r}", pl: "Zastosuj +{a} −{r}"), 0),
@@ -140,11 +134,8 @@ pub(super) unsafe fn paint(ui: &Ui, s: &State, hover: Option<usize>) {
     let keep_ws = keep_windows_search();
     for i in rows().filter(|&i| place(PLUGINS[i].name).is_some()) {
         let l = s.look(i);
-        let card_hot = hover == Some(ID_CHECK + i) || hover == Some(ID_GEAR + i) || hover == Some(ID_HELP + i) || (PLUGINS[i].name == "wintools" && hover == Some(ID_WT_PILL));
+        let card_hot = hover == Some(ID_CHECK + i) || hover == Some(ID_GEAR + i) || hover == Some(ID_HELP + i);
         window(ui, i, &l, card_hot, hover, keep_ws);
-        if PLUGINS[i].name == "wintools" && s.page == 0 && !s.upd {
-            paint_wt_pill(ui, l.on, hover == Some(ID_WT_PILL));
-        }
         if PLUGINS[i].settings && s.page == 0 && !s.upd {
             let fg = match (l.on, hover == Some(ID_GEAR + i)) {
                 (true, false) => ON_ACCENT,
@@ -168,7 +159,6 @@ pub(super) unsafe fn paint(ui: &Ui, s: &State, hover: Option<usize>) {
         taskbar(ui, i, s, hover, keep_ws);
     }
     let over = match hover {
-        Some(ID_WT_PILL) => wt_index(),
         Some(h) if (ID_CHECK..ID_CHECK + PLUGINS.len()).contains(&h) => Some(h - ID_CHECK),
         Some(h) if (ID_HELP..ID_HELP + PLUGINS.len()).contains(&h) => Some(h - ID_HELP),
         Some(h) if (ID_GEAR..ID_GEAR + PLUGINS.len()).contains(&h) => Some(h - ID_GEAR),
@@ -221,12 +211,11 @@ pub(crate) unsafe fn window(ui: &Ui, i: usize, l: &Look, hot: bool, hover: Optio
     ui.text(name, [b[0] + left_pad, b[1] + top, cap_r, b[1] + cap_h], 11.5, 600, fg, DT_LEFT | DT_END_ELLIPSIS | one_line);
     ui.text_in(mark(l), [b[2] - 25.0, b[1], b[2] - 7.0, b[1] + 25.0], 11.0, 400, fg, DT_CENTER | DT_VCENTER | DT_SINGLELINE, winrust_common::style::icon_face());
 
-    let is_wt_pill = p.name == "wintools" && PAGE.get() == 0 && !UPD_ONLY.get();
     let sub_h = 16.0;
-    let bottom_used = if is_wt_pill { 46.0 + sub_h } else if l.word.is_some() { 22.0 + sub_h } else { 6.0 + sub_h };
+    let bottom_used = if l.word.is_some() { 22.0 + sub_h } else { 6.0 + sub_h };
     art(ui, p, [b[0] + 10.0, b[1] + cap_h + 4.0, b[2] - 8.0, b[3] - bottom_used], l.on);
 
-    let sub_b = if is_wt_pill { [b[0] + 8.0, b[3] - 61.0, b[2] - 6.0, b[3] - 45.0] } else if l.word.is_some() { [b[0] + 8.0, b[3] - 37.0, b[2] - 6.0, b[3] - 21.0] } else { [b[0] + 8.0, b[3] - 21.0, b[2] - 6.0, b[3] - 5.0] };
+    let sub_b = if l.word.is_some() { [b[0] + 8.0, b[3] - 37.0, b[2] - 6.0, b[3] - 21.0] } else { [b[0] + 8.0, b[3] - 21.0, b[2] - 6.0, b[3] - 5.0] };
     let info = plugin_info(p.name, keep_ws);
     ui.text(info.sub, sub_b, 10.5, 400, if l.on { SUB_ON } else { INK_MUTED }, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
 
