@@ -30,9 +30,9 @@ pub(super) struct Colors {
 
 pub(super) fn current_colors() -> Colors {
     let p: &Pal = pal();
-    let light = style().light();
+    let light = false;
     Colors {
-        bg: p.bg, card: card(), footer: mix(p.bg, p.text, if light { 0.04 } else { 0.03 }),
+        bg: p.bg, card: card(), footer: mix(p.bg, p.text, 0.03),
         line: p.line, text: p.text, dim: p.dim, accent: p.accent, on_accent: on_accent(),
         light, square: style().square(), glass: false, glows: None,
         accent_primary_buttons: false, use_style_backdrop: false,

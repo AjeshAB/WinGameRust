@@ -1,6 +1,6 @@
 //! Shared UI row, command, action, prompt, and geometry types for rust-settings.
 
-use crate::{audio, bright, ext, live, menu, net, overview, power, sidebar, wifi, wu};
+use crate::{audio, bright, ext, menu, net, overview, power, sidebar, wifi, wu};
 use windows_sys::Win32::Foundation::RECT;
 
 pub(crate) enum Row {
@@ -34,8 +34,6 @@ pub(crate) enum Row {
     Detail(menu::Detail),
     /// An optional Windows update, or all of them (command, title, picked): its switch picks it for "Install selected".
     Optional(Cmd, String, bool),
-    /// One row of the style gallery; like `Arrange`, every row draws its part of a two-row line of cards.
-    Styles(u8), Walls(Vec<live::Video>, u8), // Walls: a line of wallpaper thumbnails, in two rows like Styles
     /// The colour circles, over two rows.
     Swatches(u8),
     /// One of the four slots of the wallpaper's picture, drawn like `Arrange`.
@@ -122,9 +120,6 @@ pub(crate) enum Op {
     UiLang, // the language of every WinRust program
     MiniButton,
     Look(u8), Aurora, Terminal, // WinRust look settings (look.rs), the Aurora backdrop toggle (glass/back.rs), the WinRust look in Windows Terminal
-    Appearance(crate::look::Appearance),
-    CaelestiaMode, // light, dark or auto, only under the Caelestia style
-    Gallery, // show or hide the standard WinRust styles below this row
     BarOpt(u8), // a %APPDATA% choice of topbar, see topbar_opts
     BarFlag(u8), StartList, StartGroups, // topbar flag; Start list and letter groups
     WinRustAutoUpdate, // turns WinRust's scheduled auto-update on/off
@@ -132,11 +127,7 @@ pub(crate) enum Op {
     WinRustDevChannel, // opt-in Developer update channel toggle
     WinRustDevAuto, // Developer auto-update toggle (independent from Stable)
     WinRustDevNotify, // Developer notify-before-install toggle
-    PictureScreen, PictureFit, LiveScreen, // which display "Choose a picture…", its fit mode, and the video rows act on
-    LiveVolume,
-    LiveSpeed,
-    LiveFit,
-    LivePause,
+    PictureScreen, PictureFit, // which display "Choose a picture…" acts on, and its fit mode
     DeskColor, // a solid color as the desktop background
     WallpaperLink, // the picture behind the link on the clipboard
     FwDomain, FwPrivate, FwPublic, SmartScreen, Pua,
@@ -180,15 +171,6 @@ pub(crate) enum Cmd {
     /// Opens a site with free wallpapers in the browser.
     WallpaperSite(&'static str),
     OpenShortcuts(Option<&'static str>),
-    /// A live wallpaper (a video of the user's own, or one of Wallpaper Engine's): a click plays it.
-    Video(live::Video),
-    LiveOff,
-    /// Wallpaper Engine's own window.
-    Engine, MoreWalls, // MoreWalls: every wallpaper, or only the first ones again
-    /// Asks for a video of the user's own and plays it.
-    AddVideo,
-    /// Removes one of the user's own videos after a second click on its trash button.
-    RemoveVideo(String),
     ResetColors,
     OpenPage(usize),
     BarAction(u8),
@@ -296,7 +278,6 @@ pub(crate) enum Act {
     Slide(Dial, i32),
     Cmd(Cmd),
     Arr(i32, i32),
-    Gallery(i32, u8), // x and the gallery row
     Swatch(i32),
     Wifi(wifi::Net),
     Adapter(String),

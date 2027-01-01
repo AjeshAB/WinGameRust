@@ -46,7 +46,7 @@ fn layout_rows(page: u8, upd: bool, scroll: i32) -> (Vec<(Risk, f32)>, Vec<RowGe
             let chevron = [ROW_R - 36.0, mid - 14.0, ROW_R - 8.0, mid + 14.0];
             let toggle = [ROW_R - 84.0, mid - 10.0, ROW_R - 44.0, mid + 10.0];
             let gear = show_gear.then(|| {
-                let gw = if PLUGINS[i].name == "wintools" { 74.0 } else { 32.0 };
+                let gw = 32.0;
                 [toggle[0] - 10.0 - gw, mid - 13.0, toggle[0] - 10.0, mid + 13.0]
             });
             let drawer_gear = (expanded && show_gear).then_some([ROW_L + 58.0, y + h - 28.0, ROW_L + 190.0, y + h - 8.0]);
@@ -176,21 +176,15 @@ pub(crate) unsafe fn paint(ui: &Ui, s: &State, hover: Option<usize>) {
         let info = plugin_info(p.name, keep_ws);
         ui.text(info.sub, [ROW_L + 58.0, row.header[1] + 30.0, right_lim, row.header[3] - 6.0], 11.5, 400, FLUENT_MUTED, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
 
-        // Gear button (with count for wintools)
+        // Gear button
         if let Some(gb) = row.gear {
             let ghot = hover == Some(ID_GEAR + i);
             ui.round(gb, 5.0, if ghot { rgb(58, 66, 78) } else { rgb(46, 52, 62) }, if ghot { ACCENT } else { FLUENT_BORDER });
-            if p.name == "wintools" {
-                let lbl = format!("{}/8", wt_selected().count());
-                ui.text_in("\u{E713}", [gb[0] + 7.0, gb[1], gb[0] + 23.0, gb[3]], 12.0, 400, if ghot { ON_ACCENT } else { SOFT }, DT_CENTER | DT_VCENTER | DT_SINGLELINE, icons);
-                ui.text(&lbl, [gb[0] + 24.0, gb[1], gb[2] - 6.0, gb[3]], 11.5, 600, if ghot { ON_ACCENT } else { SOFT }, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
-            } else {
-                ui.text_in("\u{E713}", gb, 13.0, 400, if ghot { ON_ACCENT } else { SOFT }, DT_CENTER | DT_VCENTER | DT_SINGLELINE, icons);
-            }
+            ui.text_in("\u{E713}", gb, 13.0, 400, if ghot { ON_ACCENT } else { SOFT }, DT_CENTER | DT_VCENTER | DT_SINGLELINE, icons);
         }
 
         // Toggle switch + expand chevron
-        switch(ui, row.toggle, l.on, l.faded || locked(i) || s.page != 0);
+        switch(ui, row.toggle, l.on, l.faded || s.page != 0);
         let chot = hover == Some(ID_LIST_EXPAND + i);
         let chev_glyph = if row.expanded { "\u{E70D}" } else { "\u{E76C}" };
         ui.text_in(chev_glyph, row.chevron, 11.0, 400, if chot || row.expanded { TEXT } else { FLUENT_MUTED }, DT_CENTER | DT_VCENTER | DT_SINGLELINE, icons);

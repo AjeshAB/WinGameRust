@@ -107,8 +107,8 @@ pub(crate) unsafe fn frame(hwnd: HWND) {
     let set = |attr: u32, v: u32| {
         DwmSetWindowAttribute(hwnd, attr, &v as *const u32 as *const _, 4);
     };
-    set(20, !winrust_common::style::style().light() as u32);
-    let bars = if winrust_common::style::style().light() { "Explorer" } else { "DarkMode_Explorer" }; // the scroll bar is Windows' own
+    set(20, 1);
+    let bars = "DarkMode_Explorer"; // the scroll bar is Windows' own
     windows_sys::Win32::UI::Controls::SetWindowTheme(hwnd, wide(bars).as_ptr(), std::ptr::null());
     set(35, t.side);
     set(36, t.fg);
@@ -194,7 +194,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use winrust_common::style::{ALL, MAC_LIGHT, PALS, Style, WARN};
+    use winrust_common::style::{PAL, WARN};
 
     fn contrast_ratio(a: u32, b: u32) -> f64 {
         let lum = |c: u32| {
@@ -209,26 +209,12 @@ mod tests {
     }
 
     #[test]
-    fn warning_color_is_readable_on_light_cards_and_unchanged_in_dark_styles() {
-        // Avoid Style::Mac.light(), which reads glass.txt from disk; test Mac dark and MAC_LIGHT explicitly.
-        for (&s, p) in ALL.iter().zip(&PALS) {
-            let light = s != Style::Mac && s.light();
-            let card = if light { rgb(255, 255, 255) } else { mix(p.bg, p.text, 0.06) };
-            let t = theme_for(p, card, false);
-            if light {
-                assert_eq!(t.warn, WARN_LIGHT, "{}", s.name());
-                assert_ne!(t.warn, WARN, "{}", s.name());
-            } else {
-                assert_eq!(t.warn, WARN, "{}", s.name());
-            }
-            assert!(contrast_ratio(t.warn, t.card) >= 4.5, "{} card contrast", s.name());
-            assert!(contrast_ratio(t.warn, t.hover) >= 4.5, "{} hover contrast", s.name());
-        }
-
-        let mac_light = theme_for(&MAC_LIGHT, rgb(255, 255, 255), false);
-        assert_eq!(mac_light.warn, WARN_LIGHT);
-        assert!(contrast_ratio(mac_light.warn, mac_light.card) >= 4.5);
-        assert!(contrast_ratio(mac_light.warn, mac_light.hover) >= 4.5);
+    fn warning_color_is_readable_on_light_cards_and_unchanged_in_the_dark_style() {
+        let p = &PAL;
+        let t = theme_for(p, mix(p.bg, p.text, 0.06), false);
+        assert_eq!(t.warn, WARN);
+        assert!(contrast_ratio(t.warn, t.card) >= 4.5, "card contrast");
+        assert!(contrast_ratio(t.warn, t.hover) >= 4.5, "hover contrast");
 
         // Custom light cards on a dark style also switch to the dark warning color.
         let custom_card = mix(rgb(255, 255, 255), rgb(24, 24, 24), 0.06);

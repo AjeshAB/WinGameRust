@@ -1,34 +1,26 @@
-//! Personalization: the WinRust look (a gallery of styles, own colours, the bar) over the files in %ProgramData%\WinRust
+//! Personalization: the WinRust look (own colours, the bar) over the files in %ProgramData%\WinRust
 //! that every WinRust program reads. The bar creates most of them elevated; it lets users write them (topbar/src/shared.rs),
 //! an older bar does not, and then a change is refused with a note.
 use super::*;
-use winrust_common::style::{self as st, ALL, AUTOHIDES, CORNERS, ICON_SIZES, OPACITIES, PALS, SIDES};
+use winrust_common::style::{self as st, AUTOHIDES, CORNERS, ICON_SIZES, OPACITIES, SIDES};
 
-mod appearance;
-pub(crate) mod caelestia;
 pub(crate) mod colors;
-pub(crate) use appearance::{Appearance, appearance_rows};
 
-/// The gallery: GALLERY_COLS cards a line, each line two rows tall.
-pub(super) const GALLERY_COLS: usize = 4;
-pub(super) const GALLERY_SLOTS: u8 = (ALL.len().div_ceil(GALLERY_COLS) * 2) as u8;
 pub(super) const SWATCHES: usize = 8;
-/// The looks offered for wintools: the bar's, or light / dark with Windows' apps.
-const TOOLS_STYLES: [st::OwnStyle; 2] = [st::OwnStyle::Bar, st::OwnStyle::Windows];
 
 fn write_denied_note() {
     note(t!("Этот параметр пока закрыт для записи: обновите и перезапустите панель задач WinRust.", "This setting cannot be written yet: update and restart the WinRust taskbar.", ar: "لا يمكن كتابة هذا الإعداد بعد: حدّث شريط مهام WinRust وأعد تشغيله.", ja: "この設定はまだ書き込めません。WinRust タスクバーを更新して再起動してください。", pt: "Ainda não é possível gravar: atualize e reinicie a barra WinRust.", zh: "暂时无法写入：请更新并重启 WinRust 任务栏。", es: "Aún no se puede guardar: actualiza y reinicia la barra de WinRust.", de: "Noch nicht speicherbar: WinRust-Taskleiste aktualisieren und neu starten.", fr: "Écriture impossible : mettez à jour et relancez la barre WinRust.", tr: "Henüz yazılamıyor: WinRust çubuğunu güncelleyip yeniden başlatın.", tw: "暫時無法寫入：請更新並重新啟動 WinRust 工作列。", ko: "아직 쓸 수 없습니다. WinRust 작업 표시줄을 업데이트하고 다시 시작하세요.", uk: "Цей параметр поки закритий для запису: оновіть і перезапустіть панель завдань WinRust.", pl: "Tego ustawienia nie można jeszcze zapisać: zaktualizuj i uruchom ponownie pasek zadań WinRust.").to_string());
 }
 
 fn aurora_switch() -> Option<bool> {
-    st::atmos::current().is_none().then(glass::aurora_enabled)
+    Some(glass::aurora_enabled())
 }
 
 fn terminal_switch() -> Option<bool> {
     Some(winrust_common::terminal::enabled())
 }
 
-/// The Aurora backdrop toggle, icon variant, corner and wintools theme rows on Personalization (`Op::Aurora`, `Op::Look(7..=10)`).
+/// The Aurora backdrop toggle, icon variant and corner rows on Personalization (`Op::Aurora`, `Op::Look(7)`, `Op::Look(8)`, `Op::Look(10)`).
 pub(super) fn personal_rows() -> Vec<Row> {
     fn row(label: &str, value: fn() -> String, id: u8) -> Row {
         Row::Cycle(label.into(), value, Op::Look(id))
@@ -55,8 +47,6 @@ pub(super) fn personal_rows() -> Vec<Row> {
         row(t!("Значок Rust Explorer", "Rust Explorer icon", ar: "أيقونة Rust Explorer", ja: "Rust Explorer のアイコン", pt: "Ícone do Rust Explorer", zh: "Rust Explorer 图标", es: "Icono de Rust Explorer", de: "Rust-Explorer-Symbol", fr: "Icône de Rust Explorer", tr: "Rust Explorer simgesi", tw: "Rust Explorer 圖示", ko: "Rust Explorer 아이콘", uk: "Значок Rust Explorer", pl: "Ikona Rust Explorera"), value::<10>, 10),
         rows::hinted(row(t!("Углы", "Corners", ar: "الزوايا", ja: "角の形", pt: "Cantos", zh: "边角", es: "Esquinas", de: "Ecken", fr: "Coins", tr: "Köşeler", tw: "邊角", ko: "모서리", uk: "Кути", pl: "Narożniki"), value::<8>, 8),
             t!("Скругление углов панели задач, меню и окон WinRust", "Corner rounding for the taskbar, popups, and WinRust windows", ar: "تدوير الزوايا لشريط المهام والقوائم المنبثقة ونوافذ WinRust", ja: "タスクバー、ポップアップ、WinRust ウィンドウの角の丸み", pt: "Arredondamento dos cantos da barra de tarefas, popups e janelas WinRust", zh: "任务栏、弹出菜单和 WinRust 窗口的边角圆度", es: "Redondeo de esquinas para la barra de tareas, menús y ventanas de WinRust", de: "Eckenrundung für Taskleiste, Popups und WinRust-Fenster", fr: "Arrondi des coins pour la barre des tâches, les menus et les fenêtres WinRust", tr: "Görev çubuğu, açılır menüler ve WinRust pencereleri için köşe yuvarlama", tw: "工作列、快顯功能表與 WinRust 視窗的邊角圓度", ko: "작업 표시줄, 팝업 및 WinRust 창의 모서리 둥글기", uk: "Заокруглення кутів панелі завдань, спливних меню та вікон WinRust", pl: "Zaokrąglenie narożników paska zadań, wyskakujących menu i okien WinRust")),
-        rows::hinted(row(t!("Тема Блокнота и других инструментов", "Theme of Notepad and the other tools", ar: "سمة المفكرة والأدوات الأخرى", ja: "メモ帳などのツールのテーマ", pt: "Tema do Bloco de Notas e das outras ferramentas", zh: "记事本等工具的主题", es: "Tema del Bloc de notas y las demás herramientas", de: "Design des Editors und der anderen Tools", fr: "Thème du Bloc-notes et des autres outils", tr: "Not Defteri ve diğer araçların teması", tw: "記事本等工具的佈景主題", ko: "메모장 및 기타 도구의 테마", uk: "Тема Блокнота та інших інструментів", pl: "Motyw Notatnika i innych narzędzi"), value::<9>, 9),
-            t!("Повторять стиль панели WinRust или следовать светлой/тёмной теме Windows", "Match the WinRust bar style or follow Windows light/dark app theme", ar: "يطابق نمط شريط WinRust أو يتبع سمة تطبيقات Windows الفاتحة/الداكنة", ja: "WinRust バーのスタイルに合わせるか、Windows のライト/ダーク設定に従います", pt: "Seguir o estilo da barra WinRust ou o tema claro/escuro do Windows", zh: "匹配 WinRust 任务栏风格，或跟随 Windows 浅色/深色应用主题", es: "Coincidir con el estilo de la barra WinRust o seguir el tema claro/oscuro de Windows", de: "An den WinRust-Leistenstil anpassen oder dem hellen/dunklen Windows-Design folgen", fr: "Suivre le style de la barre WinRust ou le thème clair/sombre de Windows", tr: "WinRust çubuk stiline uyar veya Windows açık/koyu uygulama temasını izler", tw: "套用 WinRust 工作列風格，或跟隨 Windows 淺色/深色應用程式佈景主題", ko: "WinRust 바 스타일에 맞추거나 Windows 밝은/어두운 앱 테마를 따릅니다", uk: "Повторювати стиль панелі WinRust або слідувати світлій/темній темі Windows", pl: "Dopasuj do stylu paska WinRust lub użyj jasnego/ciemnego motywu Windows")),
     ]
 }
 
@@ -104,7 +94,7 @@ pub(super) fn choices(id: u8) -> (Vec<String>, Option<usize>) {
             t!("Сверху", "Top", ar: "الأعلى", ja: "上", pt: "Em cima", zh: "顶部", es: "Arriba", de: "Oben", fr: "Haut", tr: "Üst", tw: "頂端", ko: "위", uk: "Зверху", pl: "Góra").into(),
             t!("Слева", "Left", ar: "اليسار", ja: "左", pt: "Esquerda", zh: "左侧", es: "Izquierda", de: "Links", fr: "Gauche", tr: "Sol", tw: "左側", ko: "왼쪽", uk: "Ліворуч", pl: "Lewo").into(),
             t!("Справа", "Right", ar: "اليمين", ja: "右", pt: "Direita", zh: "右侧", es: "Derecha", de: "Rechts", fr: "Droite", tr: "Sağ", tw: "右側", ko: "오른쪽", uk: "Праворуч", pl: "Prawo").into(),
-        ], SIDES.iter().position(|&s| s == if st::tiling_top() { st::Side::Top } else { st::side() })),
+        ], SIDES.iter().position(|&s| s == st::side())),
         1 => (vec![off(), t!("Под окном", "Under windows", ar: "أسفل النوافذ", ja: "重なる時", pt: "Sob janelas", zh: "被遮挡时", es: "Bajo ventanas", de: "Unter Fenstern", fr: "Sous fenêtre", tr: "Pencerede", tw: "被遮擋時", ko: "창에 가릴 때", uk: "Під вікном", pl: "Pod oknami").into(), always()], AUTOHIDES.iter().position(|&h| h == st::autohide_mode())),
         2 => (vec![
             t!("Очень маленькая", "Very small", ar: "صغير جدًا", ja: "極小", pt: "Muito pequena", zh: "极小", es: "Muy pequeña", de: "Sehr klein", fr: "Très petit", tr: "Çok küçük", tw: "極小", ko: "아주 작게", uk: "Дуже мала", pl: "Bardzo mały").into(),
@@ -130,10 +120,6 @@ pub(super) fn choices(id: u8) -> (Vec<String>, Option<usize>) {
             t!("Скруглённые", "Rounded", ar: "مستديرة", ja: "丸い", pt: "Arredondados", zh: "圆角", es: "Redondeadas", de: "Abgerundet", fr: "Arrondis", tr: "Yuvarlak", tw: "圓角", ko: "둥글게", uk: "Заокруглені", pl: "Zaokrąglone").into(),
             t!("Прямые", "Square", ar: "مربعة", ja: "四角い", pt: "Retos", zh: "直角", es: "Rectas", de: "Eckig", fr: "Droits", tr: "Köşeli", tw: "直角", ko: "각지게", uk: "Прямі", pl: "Proste").into(),
         ], CORNERS.iter().position(|&c| c == st::corners())),
-        9 => (vec![
-            t!("Как у панели", "Same as the bar", ar: "مثل الشريط", ja: "バーと同じ", pt: "Igual à barra", zh: "与任务栏相同", es: "Igual que la barra", de: "Wie die Leiste", fr: "Comme la barre", tr: "Çubukla aynı", tw: "與工作列相同", ko: "작업 표시줄과 동일", uk: "Як у панелі", pl: "Taki sam jak pasek").into(),
-            t!("Как у приложений Windows (светлая или тёмная)", "Like Windows apps (light or dark)", ar: "مثل تطبيقات Windows (فاتحة أو داكنة)", ja: "Windows のアプリ モードに合わせる (ライト / ダーク)", pt: "Como os aplicativos do Windows (claro ou escuro)", zh: "跟随 Windows 应用模式（浅色或深色）", es: "Como las aplicaciones de Windows (claro u oscuro)", de: "Wie Windows-Apps (hell oder dunkel)", fr: "Comme les applications Windows (clair ou sombre)", tr: "Windows uygulamaları gibi (açık veya koyu)", tw: "跟隨 Windows 應用程式模式（淺色或深色）", ko: "Windows 앱 모드에 맞춤(밝게 또는 어둡게)", uk: "Як у програм Windows (світла або темна)", pl: "Jak aplikacje Windows (jasny lub ciemny)").into(),
-        ], TOOLS_STYLES.iter().position(|&s| s == st::tools_style())),
         _ => (vec![t!("Вместе с программами", "With the apps", ar: "مع التطبيقات", ja: "アプリと一緒", pt: "Com os aplicativos", zh: "与应用在一起", es: "Con las apps", de: "Bei den Apps", fr: "Avec les applications", tr: "Uygulamalarla", tw: "與應用程式一起", ko: "앱과 함께", uk: "Разом із програмами", pl: "Razem z aplikacjami").into(), t!("В самом углу", "In the corner", ar: "في الزاوية", ja: "隅に配置", pt: "No canto", zh: "放在角落", es: "En la esquina", de: "In der Ecke", fr: "Dans le coin", tr: "Köşede", tw: "放在角落", ko: "모서리", uk: "У самому кутку", pl: "W narożniku").into()], Some(st::start_left() as usize)),
     }
 }
@@ -150,7 +136,6 @@ pub(super) fn choose(id: u8, i: usize) {
         7 => winrust_common::icons::try_set_variant(i as u8),
         10 => winrust_common::icons::try_set_explorer_look(i as u8),
         8 => CORNERS.get(i).copied().map_or(Ok(()), st::try_set_corners),
-        9 => TOOLS_STYLES.get(i).copied().map_or(Ok(()), st::try_set_tools_style),
         _ => return,
     };
     if res.is_err() {
@@ -165,48 +150,9 @@ pub(super) fn column(x: i32, left: i32, right: i32, n: usize) -> Option<usize> {
     (x >= left && x < right).then(|| ((x - left) as i64 * n as i64 / (right - left) as i64) as usize)
 }
 
-// Keep the cards in the same row model as scrolling, search and hit testing.
-// The first slot's presence is the only expansion state.
-fn set_gallery(rows: &mut Vec<Row>, show: Option<bool>) -> Option<usize> {
-    let i = rows.iter().position(|row| matches!(row, Row::Cycle(_, _, Op::Gallery)))?;
-    let start = i + 1;
-    let slots = rows[start..].iter().take_while(|r| matches!(r, Row::Styles(_))).count();
-    let expand = show.unwrap_or(slots == 0);
-    if expand && slots == 0 {
-        rows.splice(start..start, (0..GALLERY_SLOTS).map(Row::Styles));
-    } else if !expand && slots > 0 {
-        rows.drain(start..start + slots);
-    }
-    Some(i)
-}
-
-pub(super) fn gallery(show: Option<bool>) {
-    APP.with_borrow_mut(|a| {
-        let Some(page) = a.pages.get_mut(a.page) else { return };
-        let Some(i) = set_gallery(&mut page.rows, show) else { return };
-        // A card can be selected after scrolling past the launcher. Keep the theme above it visible.
-        a.scroll = a.scroll.min(i.saturating_sub(1) as i32 * ROW_H);
-        (a.hover, a.keyed, a.found, a.armed) = (None, None, None, None);
-    });
-    fx::FX.with_borrow_mut(|f| f.jump());
-}
-
-/// A click on the gallery's row `slot`.
-pub(super) fn pick_style(x: i32, left: i32, right: i32, slot: u8) {
-    let card = column(x, left, right, GALLERY_COLS).map(|c| slot as usize / 2 * GALLERY_COLS + c);
-    if let Some(&s) = card.and_then(|i| ALL.get(i)) {
-        if st::try_set_style(s).is_err() {
-            write_denied_note();
-        } else {
-            gallery(Some(false));
-        }
-    }
-}
-
 /// A click on a colour circle: Windows' colour dialog, starting at the colour shown.
 pub(super) unsafe fn pick_color(hwnd: HWND, x: i32, left: i32, right: i32) {
     let Some(i) = column(x, left, right, SWATCHES) else { return };
-    if appearance::colors_locked() { return; }
     if !st::is_writable("colors.txt") {
         write_denied_note();
         return;
@@ -217,7 +163,6 @@ pub(super) unsafe fn pick_color(hwnd: HWND, x: i32, left: i32, right: i32) {
 }
 
 pub(super) fn reset_colors() {
-    if appearance::colors_locked() { return; }
     if st::try_reset_custom().is_err() {
         write_denied_note();
     }
@@ -241,41 +186,10 @@ fn color_name(i: usize) -> &'static str {
     }
 }
 
-/// One card of the gallery in `r`: a little screen in the style's own colours, its name under it, a ring around the current one.
-pub(super) unsafe fn card(dc: HDC, ink: &mut Ink, r: RECT, i: usize, t: &Theme, dpi: i32) {
-    let Some(&s) = ALL.get(i) else { return };
-    let p = |v: i32| (v as f64 * (dpi as f64 / 96.0)) as i32;
-    let pal = if s == st::Style::Mac && st::mac_light() { &st::MAC_LIGHT } else { &PALS[i] };
-    let corner = |v: i32| if s.square() { 0 } else { p(v) * 2 };
-    let inset = |r: RECT, d: i32| RECT { left: r.left + d, top: r.top + d, right: r.right - d, bottom: r.bottom - d };
-    let view = RECT { left: r.left + p(8), top: r.top + p(8), right: r.right - p(8), bottom: r.top + p(76) };
-    unsafe {
-        if s == st::style() {
-            draw::shape(dc, inset(view, -p(3)), t.accent, corner(11));
-            draw::shape(dc, inset(view, -p(1)), t.card, corner(9));
-        }
-        draw::shape(dc, view, pal.bg, corner(8));
-        let line = |top: i32, w: i32, h: i32, c: u32| draw::shape(dc, RECT { left: view.left + p(10), top: view.top + p(top), right: view.left + p(10) + w, bottom: view.top + p(top + h) }, c, corner(2));
-        let w = view.right - view.left - p(20);
-        line(10, w * 2 / 3, 6, pal.text);
-        line(22, w / 2, 4, pal.dim);
-        line(33, w, 8, pal.hover);
-        // the bar at the bottom with its buttons
-        let bar = RECT { left: view.left + p(5), top: view.bottom - p(17), right: view.right - p(5), bottom: view.bottom - p(5) };
-        draw::shape(dc, bar, pal.active, corner(5));
-        for (k, c) in [pal.accent, pal.text, pal.dim, pal.line].into_iter().enumerate() {
-            let x = (bar.left + bar.right) / 2 - p(22) + p(12) * k as i32;
-            draw::shape(dc, RECT { left: x, top: bar.top + p(3), right: x + p(7), bottom: bar.bottom - p(2) }, c, corner(3));
-        }
-        let name = RECT { left: r.left, top: view.bottom + p(4), right: r.right, bottom: r.bottom };
-        ink.body(12.0, s.title(), name, if s == st::style() { t.fg } else { t.dim }, DT_CENTER);
-    }
-}
-
 /// The colour circles, a ring around the user's own ones.
 pub(super) unsafe fn swatches(dc: HDC, ink: &mut Ink, r: RECT, t: &Theme, dpi: i32) {
     let p = |v: i32| (v as f64 * (dpi as f64 / 96.0)) as i32;
-    let mine = st::custom_colors().filter(|_| st::atmos::current().is_none()).unwrap_or([u32::MAX; SWATCHES]);
+    let mine = st::custom_colors().unwrap_or([u32::MAX; SWATCHES]);
     let step = (r.right - r.left) / SWATCHES as i32;
     for (i, c) in shown().into_iter().enumerate() {
         let cx = r.left + step * i as i32 + step / 2;
@@ -294,41 +208,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn gallery_starts_folded_opens_once_and_preserves_surrounding_controls() {
-        let mut rows = appearance_rows();
-        rows.push(Row::Swatches(0));
-        rows.extend(personal_rows());
-        let folded = rows.len();
-        assert!(!rows.iter().any(|r| matches!(r, Row::Styles(_))));
-        let at = set_gallery(&mut rows, None).unwrap();
-        set_gallery(&mut rows, Some(true));
-        assert_eq!(rows.len(), folded + GALLERY_SLOTS as usize);
-        for slot in 0..GALLERY_SLOTS {
-            assert!(matches!(rows[at + 1 + slot as usize], Row::Styles(i) if i == slot));
-        }
-        set_gallery(&mut rows, None);
-        set_gallery(&mut rows, Some(false));
-        assert_eq!(rows.len(), folded);
-        assert!(matches!(rows[at - 1], Row::Cycle(_, _, Op::Appearance(Appearance::Theme))));
-        assert!(matches!(rows[at + 1], Row::Switch(_, _, Op::Appearance(Appearance::Landscape))));
-        assert!(rows.iter().any(|r| matches!(r, Row::Swatches(0))));
-        assert!(rows.iter().any(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Cycle(_, _, Op::Look(7))))));
-    }
-
-    #[test]
-    fn columns_and_gallery() {
+    fn columns() {
         assert_eq!(column(0, 0, 400, 4), Some(0));
         assert_eq!(column(399, 0, 400, 4), Some(3));
         assert_eq!(column(400, 0, 400, 4), None);
-        assert!(GALLERY_SLOTS as usize / 2 * GALLERY_COLS >= ALL.len());
-        const { assert!(PALS.len() == ALL.len()) };
-        assert_eq!(choices(9).0.len(), TOOLS_STYLES.len());
     }
 
     #[test]
-    fn personal_rows_includes_aurora_switch() {
+    fn personal_rows_includes_aurora_switch_and_no_theme_choice() {
         let rows = personal_rows();
         assert!(rows.iter().any(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Switch(_, _, Op::Aurora)))));
         assert!(rows.iter().any(|r| find::label(r) == Some("Фон «Аврора»")));
+        assert!(!rows.iter().any(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Cycle(_, _, Op::Look(9))))));
     }
 }

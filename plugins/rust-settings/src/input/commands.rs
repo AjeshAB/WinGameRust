@@ -44,18 +44,6 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     security::remove_exclusion(path);
                 }
             }
-            Cmd::RemoveVideo(path) => {
-                if once_more(&path) {
-                    match live::remove(std::path::Path::new(&path)) {
-                        Ok(()) => {
-                            let p = pages(); // outside the borrow, as in refresh_page
-                            APP.with_borrow_mut(|a| a.pages = p);
-                            say(t!("Видео удалено", "Video removed", ar: "أُزيل الفيديو", ja: "動画を削除しました", pt: "Vídeo removido", zh: "视频已删除", cs: "Video odstraněno", es: "Vídeo eliminado", de: "Video entfernt", fr: "Vidéo supprimée", tr: "Video kaldırıldı", tw: "影片已移除", ko: "동영상이 제거되었습니다", uk: "Відео видалено", pl: "Usunięto wideo").into());
-                        }
-                        Err(e) => say(e),
-                    }
-                }
-            }
             // never removes: a second click used to unpair the headset someone was trying to connect (#768)
             Cmd::BtDevice(id) => {
                 APP.with_borrow_mut(|a| a.armed = None);
@@ -137,34 +125,6 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     Cmd::LockWallpaper => wall::lock::choose(hwnd),
                     Cmd::LockFromDesktop => wall::lock::set_from_desktop(),
                     Cmd::WallpaperSite(url) => wall::link::open_site(url),
-                    Cmd::Video(v) => {
-                        if let Err(e) = live::play(Some(&v.path)) {
-                            say(e);
-                        }
-                    }
-                    Cmd::AddVideo => {
-                        if let Some(file) = sys::pick_file(hwnd, &live::filter()) {
-                            match live::add(std::path::Path::new(&file)) {
-                                Ok(()) => {
-                                    let p = pages(); // the list has a new row
-                                    APP.with_borrow_mut(|a| a.pages = p);
-                                    refresh_page(hwnd);
-                                }
-                                Err(e) => say(e),
-                            }
-                        }
-                    }
-                    Cmd::Engine => live::open_engine(),
-                    Cmd::MoreWalls => {
-                        live::toggle_all();
-                        APP.with_borrow_mut(|a| a.pages = pages());
-                        refresh_page(hwnd);
-                    }
-                    Cmd::LiveOff => {
-                        if let Err(e) = live::play(None) {
-                            say(e);
-                        }
-                    }
                     Cmd::Defender(args) => security::defender(args.iter().map(|a| a.to_string()).collect()),
                     Cmd::ScanFolder => {
                         if let Some(folder) = sys::pick_folder(hwnd) {
@@ -255,7 +215,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                             say(t!("Не удалось открыть состояние адаптера", "Could not open adapter status", ar: "تعذّر فتح حالة المحوّل", ja: "アダプターの状態を開けませんでした", pt: "Não foi possível abrir o status do adaptador", zh: "无法打开适配器状态", cs: "Nepodařilo se otevřít stav adaptéru", es: "No se pudo abrir el estado del adaptador", de: "Adapterstatus konnte nicht geöffnet werden", fr: "Impossible d’ouvrir l’état de la carte", tr: "Bağdaştırıcı durumu açılamadı", tw: "無法開啟介面卡狀態", ko: "어댑터 상태를 열 수 없습니다", uk: "Не вдалося відкрити стан адаптера", pl: "Nie udało się otworzyć stanu karty").into());
                         }
                     }
-                    Cmd::Uninstall(..) | Cmd::BtDevice(_) | Cmd::BtRemove(_) | Cmd::Restore(_) | Cmd::RemoveExclusion(_) | Cmd::RemoveVideo(_) => {}
+                    Cmd::Uninstall(..) | Cmd::BtDevice(_) | Cmd::BtRemove(_) | Cmd::Restore(_) | Cmd::RemoveExclusion(_) => {}
                 }
             }
         }

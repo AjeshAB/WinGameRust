@@ -1,61 +1,10 @@
-//! wiztree, photoview, rust-settings, debloat, purge: small stand-alone tools, one exe each in its own Program Files folder.
+//! rust-settings, rust-shortcuts, debloat: small stand-alone tools, one exe each in its own Program Files folder.
 use crate::*;
 use super::owned;
 
 mod apps;
-mod assoc;
-mod wintools;
 
 pub(crate) use apps::*;
-pub(crate) use wintools::{
-    set_wt_target, wt_dir, wt_leftovers, wt_effective_selection, wt_install, wt_installed_selection, wt_uninstall, wt_warning,
-};
-
-// ---------- wiztree, photoview, debloat: small stand-alone tools, one exe each in its own Program Files folder ----------
-
-/// WinRust Disk's own folder. It used to be Program Files\wiztree, which on a case-blind file system is the folder of the
-/// real WizTree: installing overwrote its WizTree.exe, the updater kept doing so, and removing deleted the folder (#410).
-pub(crate) fn wz_dir() -> PathBuf {
-    program_files().join("winrust-disk")
-}
-
-/// Where v0.8.1 and older put WinRust Disk.
-fn wz_old() -> PathBuf {
-    program_files().join(r"wiztree\wiztree.exe")
-}
-
-/// Our wiztree.exe, not the real WizTree.exe that may share its path: ours carries the WinRust name in its texts.
-fn ours(exe: &Path) -> bool {
-    fs::read(exe).is_ok_and(|b| has_mark(&b))
-}
-
-fn has_mark(b: &[u8]) -> bool {
-    b.windows(7).any(|w| w == b"WinRust")
-}
-
-/// An install of v0.8.1 or older is still in Program Files\wiztree.
-pub(crate) fn wz_old_install() -> bool {
-    wz_old().is_file() && ours(&wz_old())
-}
-
-/// Takes our old exe out of Program Files\wiztree. Only that file: the folder goes only if it is empty afterwards, so the
-/// real WizTree living there keeps everything of its own.
-pub(super) fn wz_drop_old() -> Result<(), String> {
-    let old = wz_old();
-    if !wz_old_install() {
-        return Ok(());
-    }
-    i18n::proc::kill_exe(&old);
-    owned::remove_file(&old).map_err(|e| format!("{}: {e}", old.display()))?;
-    if let Some(d) = old.parent() {
-        let _ = fs::remove_dir(d); // fails while anything else is in there, as it should
-    }
-    Ok(())
-}
-
-pub(crate) fn pv_dir() -> PathBuf {
-    program_files().join("photoview")
-}
 
 pub(crate) fn st_dir() -> PathBuf {
     program_files().join("rust-settings")
@@ -63,10 +12,6 @@ pub(crate) fn st_dir() -> PathBuf {
 
 pub(crate) fn ks_dir() -> PathBuf {
     program_files().join("rust-shortcuts")
-}
-
-pub(crate) fn pu_dir() -> PathBuf {
-    program_files().join("purge")
 }
 
 pub(crate) fn db_dir() -> PathBuf {
@@ -95,8 +40,6 @@ pub(crate) fn tool_files(name: &str) -> Result<Vec<PathBuf>, String> {
     let mut files: Vec<_> = exes.iter().flat_map(|exe| crate::update::target_files(exe)).collect();
     let extra = match name {
         "topbar" => cfg_path(),
-        "wintools" => wintools::wt_selection_file(),
-        "photoview" => dir.join("register.reg"),
         _ => return Ok(files),
     };
     // Generic filenames alone are weak evidence, especially after a failed first install.
@@ -104,8 +47,6 @@ pub(crate) fn tool_files(name: &str) -> Result<Vec<PathBuf>, String> {
         && let Ok(text) = fs::read_to_string(&extra) {
         let ours = match name {
             "topbar" => matches!(text.trim(), "hide_onedrive=0" | "hide_onedrive=1"),
-            "wintools" => !text.is_empty() && i18n::wintools::WtSelection::parse_saved(&text).format_lines() == text,
-            "photoview" => text == pv_registration(),
             _ => false,
         };
         if ours { files.push(extra); }
@@ -113,14 +54,12 @@ pub(crate) fn tool_files(name: &str) -> Result<Vec<PathBuf>, String> {
     Ok(files)
 }
 
-/// A Start Menu shortcut can outlive its exe. Check the target, especially for generic names like "Photo viewer".
+/// A Start Menu shortcut can outlive its exe. Check the target before taking it away.
 pub(crate) fn tool_link(name: &str) -> Option<PathBuf> {
     let label = match name {
         "rust-settings" => "WinRust Settings",
         "rust-shortcuts" => "WinRust Shortcuts",
         "rust-explorer-app" => "WinRust Explorer",
-        "wiztree" => "WinRust Disk",
-        "photoview" => "Photo viewer",
         _ => return None,
     };
     let link = start_lnk(label);
@@ -131,7 +70,7 @@ pub(crate) fn tool_link(name: &str) -> Option<PathBuf> {
         let check = format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}'); if ($s.TargetPath -ne '{}') {{exit 1}}", quote(&link), quote(target));
         run("powershell", &["-NoProfile", "-NonInteractive", "-Command", &check]).is_ok()
     };
-    (matches(&exe) || (name == "wiztree" && wz_old_install() && matches(&wz_old()))).then_some(link)
+    matches(&exe).then_some(link)
 }
 
 pub(crate) fn tool_remove(name: &str) -> Result<(), String> {

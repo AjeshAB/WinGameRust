@@ -1,7 +1,7 @@
 //! rust-settings: the desktop background's picture, on every display or on one of them.
 use super::*;
 use std::{path::{Path, PathBuf}, sync::atomic::{AtomicUsize, Ordering::Relaxed}, time::SystemTime};
-use winrust_common::{live_wallpaper::{self, Live, displays}, wallpaper};
+use winrust_common::{live_wallpaper::{self, displays}, wallpaper};
 
 static SCREEN: AtomicUsize = AtomicUsize::new(0); // the nth display, 0 = all of them; a download sets its picture from a thread
 
@@ -16,7 +16,15 @@ fn display(i: usize, displays: usize) -> usize {
 }
 
 pub fn choices() -> (Vec<String>, Option<usize>) {
-    (live::screen_choices().0, Some(entry(SCREEN.load(Relaxed), displays().len())))
+    let shown = displays();
+    let word = t!("Экран", "Display", ar: "العرض", ja: "ディスプレイ", pt: "Tela", zh: "显示器", es: "Pantalla", de: "Bildschirm", fr: "Écran", tr: "Ekran", tw: "顯示器", ko: "디스플레이", uk: "Екран", pl: "Ekran");
+    let main = t!("основной", "main", ar: "رئيسية", ja: "メイン", pt: "principal", zh: "主", es: "principal", de: "Hauptbildschirm", fr: "principal", tr: "ana", tw: "主要", ko: "주", uk: "основний", pl: "główny");
+    let mut list: Vec<String> = shown.iter().enumerate().map(|(i, d)| {
+        let (l, t, r, b) = d.rect;
+        format!("{word} {} — {} × {}{}", i + 1, r - l, b - t, if (l, t) == (0, 0) { format!(" ({main})") } else { String::new() })
+    }).collect();
+    list.push(t!("Все экраны", "All displays", ar: "جميع الشاشات", ja: "すべてのディスプレイ", pt: "Todas as telas", zh: "所有显示器", es: "Todas las pantallas", de: "Alle Bildschirme", fr: "Tous les écrans", tr: "Tüm ekranlar", tw: "所有顯示器", ko: "모든 디스플레이", uk: "Усі екрани", pl: "Wszystkie ekrany").into());
+    (list, Some(entry(SCREEN.load(Relaxed), shown.len())))
 }
 
 pub fn pick(i: usize) {
@@ -72,7 +80,8 @@ pub fn fit_row() -> Row {
 
 /// The key of the chosen display; None = all of them.
 pub fn chosen() -> Option<String> {
-    live::key(SCREEN.load(Relaxed)).filter(|k| !k.is_empty())
+    let n = SCREEN.load(Relaxed);
+    displays().into_iter().nth(n.checked_sub(1)?).map(|d| d.key).filter(|k| !k.is_empty())
 }
 
 /// The still picture of the chosen display.
@@ -80,13 +89,8 @@ pub fn still() -> (Option<PathBuf>, Option<SystemTime>) {
     chosen().map_or_else(wallpaper::stamp, |key| wallpaper::screen_stamp(&key))
 }
 
-/// What the preview box shows: the video playing on the chosen display, else its picture.
-pub fn shown(playing: &Live) -> (Option<PathBuf>, Option<SystemTime>) {
-    let n = SCREEN.load(Relaxed);
-    live::shown(playing, if n == 0 { live::picked() } else { n }).unwrap_or_else(still)
-}
 
-/// Shows the picture `file` on the chosen display, in place of a video playing there.
+/// Shows the picture `file` on the chosen display (and ends a video wallpaper an earlier WinRust left playing there).
 pub fn set(file: &str) -> Result<(), String> {
     if let Some(key) = chosen() {
         wallpaper::set_screen(&key, Path::new(file)).map_err(|e| e.to_string())?;

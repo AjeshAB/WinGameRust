@@ -23,7 +23,7 @@ pub(crate) enum Risk {
     App,
     /// Replaces or changes parts of Windows, 100% reversible on uninstall.
     Replace,
-    /// Permanent removal with no automatic undo (`purge`).
+    /// Permanent removal with no automatic undo. No WinGameRust component is one (WinRust's `purge` was); the guard stays for a future one.
     Permanent,
 }
 
@@ -33,8 +33,7 @@ impl Risk {
 
 pub(crate) fn risk_of(name: &str) -> Risk {
     match name {
-        "rust-settings" | "photoview" | "wiztree" | "rust-shortcuts" | "rust-explorer-app" => Risk::App,
-        "purge" => Risk::Permanent,
+        "rust-settings" | "rust-shortcuts" | "rust-explorer-app" => Risk::App,
         _ => Risk::Replace,
     }
 }
@@ -50,13 +49,11 @@ impl Preset {
     pub(crate) const ALL: [Self; 3] = [Self::AppsOnly, Self::Balanced, Self::Ltsc];
 }
 
-/// Real, safe, reversible component sets for each quick preset. No preset ever enables `purge` or `rust-explorer` shell replacement.
+/// Real, safe, reversible component sets for each quick preset. No preset ever enables the `rust-explorer` shell replacement.
 pub(crate) fn preset_names(preset: Preset) -> &'static [&'static str] {
     match preset {
         Preset::AppsOnly => &[
             "rust-settings",
-            "photoview",
-            "wiztree",
             "rust-shortcuts",
             "rust-explorer-app",
         ],
@@ -65,8 +62,6 @@ pub(crate) fn preset_names(preset: Preset) -> &'static [&'static str] {
             "rust-search",
             "rtaskmgr-win32",
             "rust-settings",
-            "photoview",
-            "wiztree",
             "rust-shortcuts",
             "rust-explorer-app",
         ],
@@ -75,10 +70,7 @@ pub(crate) fn preset_names(preset: Preset) -> &'static [&'static str] {
             "rust-search",
             "rtaskmgr-win32",
             "rust-explorer-app",
-            "photoview",
-            "wiztree",
             "rust-settings",
-            "wintools",
             "debloat",
         ],
     }
@@ -173,20 +165,19 @@ mod tests {
     }
 
     #[test]
-    fn risk_classification_matches_all_twelve_plugins() {
-        for app in ["rust-settings", "photoview", "wiztree", "rust-shortcuts", "rust-explorer-app"] {
+    fn risk_classification_matches_every_plugin() {
+        for app in ["rust-settings", "rust-shortcuts", "rust-explorer-app"] {
             assert_eq!(risk_of(app), Risk::App, "{app}");
         }
-        for rep in ["topbar", "rust-explorer", "rust-search", "rtaskmgr-win32", "wintools", "debloat"] {
+        for rep in ["topbar", "rust-explorer", "rust-search", "rtaskmgr-win32", "debloat"] {
             assert_eq!(risk_of(rep), Risk::Replace, "{rep}");
         }
-        assert_eq!(risk_of("purge"), Risk::Permanent);
     }
 
     #[test]
-    fn no_preset_ever_selects_purge_or_explorer_shell() {
+    fn no_preset_ever_selects_permanent_changes_or_explorer_shell() {
         for preset in Preset::ALL {
-            assert!(!preset_includes(preset, "purge"), "{preset:?} must never auto-select purge");
+            assert!(preset_names(preset).iter().all(|&n| risk_of(n) != Risk::Permanent), "{preset:?} must never auto-select a permanent change");
             assert!(!preset_includes(preset, "rust-explorer"), "{preset:?} must not auto-replace explorer.exe shell");
             assert!(!preset_names(preset).is_empty());
         }
@@ -204,26 +195,22 @@ mod tests {
     fn ltsc_preset_is_reversible_and_distinct_from_balanced() {
         assert_ne!(preset_names(Preset::Ltsc), preset_names(Preset::Balanced));
         assert!(preset_includes(Preset::Ltsc, "debloat"));
-        assert!(preset_includes(Preset::Ltsc, "wintools"));
         assert!(preset_includes(Preset::Ltsc, "rust-explorer-app"));
-        assert!(!preset_includes(Preset::Ltsc, "purge"));
         assert_eq!(active_preset(preset_names(Preset::Ltsc).iter().copied()), Some(Preset::Ltsc));
-        assert_eq!(active_preset(["topbar", "purge"]), None);
+        assert_eq!(active_preset(["topbar", "debloat"]), None);
     }
 
     #[test]
     fn summary_counts_each_risk_bucket() {
-        let s = summarize(["rust-settings", "photoview", "topbar", "rust-search", "purge"]);
-        assert_eq!(s, Summary { apps: 2, replace: 2, permanent: 1 });
+        let s = summarize(["rust-settings", "rust-shortcuts", "topbar", "rust-search", "debloat"]);
+        assert_eq!(s, Summary { apps: 2, replace: 3, permanent: 0 });
         assert_eq!(s.total(), 5);
         assert_eq!(summarize(std::iter::empty()), Summary::default());
     }
 
     #[test]
-    fn purge_confirmation_guard_detects_permanent_items() {
-        assert!(!needs_purge_confirmation(["rust-settings", "topbar", "debloat"]));
-        assert!(needs_purge_confirmation(["topbar", "purge"]));
-        assert!(needs_purge_confirmation(["purge"]));
+    fn no_shipped_component_needs_the_permanent_confirmation() {
+        assert!(!needs_purge_confirmation(["rust-settings", "topbar", "debloat", "rust-explorer"]));
     }
 
     #[test]

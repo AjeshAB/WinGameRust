@@ -15,7 +15,6 @@ pub(crate) const ID_BACK: usize = 10;
 pub(crate) const ID_TRY: usize = 13; // "try without installing" on the first page, nothing installed yet
 pub(crate) const ID_UPD_PAGE: usize = 15; // "Update" picks among the installed components (#539)
 pub(crate) const ID_SHORTCUTS: usize = 16; // opens rust-shortcuts.exe when installed
-pub(crate) const ID_DEFAULT_APPS: usize = 17; // done page: opens Default apps for WinRust Notepad
 pub(crate) const ID_VIEW_DESK: usize = 18;
 pub(crate) const ID_VIEW_LIST: usize = 19;
 pub(crate) const ID_POP_CLOSE: usize = 20;
@@ -86,15 +85,7 @@ pub(crate) fn rows() -> impl Iterator<Item = usize> {
 
 pub(crate) fn diff() -> (Vec<usize>, Vec<usize>) {
     let list: Vec<usize> = rows().collect();
-    let (rm, mut add) = plan(&list, |i| INSTALLED[i].load(Relaxed), |i| SELECTED[i].load(Relaxed));
-    if wt_action() == WtAction::Reconfigure {
-        if let Some(wt) = wt_index() {
-            if !add.contains(&wt) && !rm.contains(&wt) {
-                add.push(wt);
-            }
-        }
-    }
-    (rm, add)
+    plan(&list, |i| INSTALLED[i].load(Relaxed), |i| SELECTED[i].load(Relaxed))
 }
 
 /// Summary of the currently selected components (apps / reversible replacements / permanent).
@@ -107,75 +98,13 @@ pub(crate) fn current_preset() -> Option<Preset> {
     active_preset(rows().filter(|&i| SELECTED[i].load(Relaxed)).map(|i| PLUGINS[i].name))
 }
 
-static WT_UI: Mutex<WtUiState> = Mutex::new(WtUiState::empty());
-
-pub(crate) fn wt_index() -> Option<usize> {
-    PLUGINS.iter().position(|p| p.name == "wintools")
-}
-
-pub(crate) fn wt_selected() -> winrust_common::wintools::WtSelection {
-    WT_UI.lock().unwrap().selected
-}
-
-pub(crate) fn wt_action() -> WtAction {
-    WT_UI.lock().unwrap().action()
-}
-
-pub(crate) fn wt_sync_installed_from_disk() {
-    let installed = wt_index().is_some_and(|i| INSTALLED[i].load(Relaxed));
-    let saved = wt_installed_selection();
-    WT_UI.lock().unwrap().refresh_installed(installed, saved);
-}
-
-pub(crate) fn wt_toggle_bundle() -> bool {
-    let on = WT_UI.lock().unwrap().toggle_bundle();
-    if let Some(wt) = wt_index() {
-        SELECTED[wt].store(on, Relaxed);
-    }
-    on
-}
-
-pub(crate) fn wt_set_checked(on: bool) -> bool {
-    let now = WT_UI.lock().unwrap().set_checked(on);
-    if let Some(wt) = wt_index() {
-        SELECTED[wt].store(now, Relaxed);
-    }
-    now
-}
-
-pub(crate) fn wt_toggle_tool(tool: winrust_common::wintools::WtTool) -> bool {
-    let on = WT_UI.lock().unwrap().toggle_tool(tool);
-    if let Some(wt) = wt_index() {
-        SELECTED[wt].store(on, Relaxed);
-    }
-    on
-}
-
-pub(crate) fn wt_toggle_all() -> bool {
-    let mut g = WT_UI.lock().unwrap();
-    let on = if g.selected.is_all() { g.clear_all() } else { g.select_all() };
-    drop(g);
-    if let Some(wt) = wt_index() {
-        SELECTED[wt].store(on, Relaxed);
-    }
-    on
-}
-
-/// Apply one of the quick presets cleanly (respecting an already-installed locked `purge` and syncing `wintools`).
+/// Apply one of the quick presets cleanly.
 pub(crate) fn apply_preset(preset: Preset) {
     MSG.lock().unwrap().0.clear();
     DRAGGED.set(None);
     INFO_OPEN.set(None);
     for i in rows() {
-        if locked(i) {
-            continue;
-        }
-        let want = preset_includes(preset, PLUGINS[i].name);
-        if PLUGINS[i].name == "wintools" {
-            wt_set_checked(want);
-        } else {
-            SELECTED[i].store(want, Relaxed);
-        }
+        SELECTED[i].store(preset_includes(preset, PLUGINS[i].name), Relaxed);
     }
     LTSC_NOTE.set(preset == Preset::Ltsc);
 }
@@ -197,12 +126,6 @@ pub(crate) fn reset_selection() {
     let fresh = !rows().any(|i| INSTALLED[i].load(Relaxed));
     for i in rows() {
         SELECTED[i].store(preselected(PLUGINS[i].name, INSTALLED[i].load(Relaxed), fresh), Relaxed);
-    }
-    if let Some(wt) = wt_index() {
-        let on_disk = INSTALLED[wt].load(Relaxed);
-        let st = WtUiState::init(on_disk, wt_installed_selection());
-        SELECTED[wt].store(st.bundle_checked(), Relaxed);
-        *WT_UI.lock().unwrap() = st;
     }
 }
 

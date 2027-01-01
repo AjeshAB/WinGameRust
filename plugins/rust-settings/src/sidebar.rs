@@ -248,7 +248,7 @@ pub(super) unsafe fn paint(mem: HDC, a: &App, t: &Theme, ch: i32, searching: boo
             }
             for (i, b, w) in &badges {
                 match b {
-                    overview::Badge::Good(_) => glass::fill_rounded_on(g, pill(*i, *w), t.online.unwrap_or(t.good), if t.themed { winrust_common::style::atmos::ONLINE_TINT } else { 0.18 }, rd(20)),
+                    overview::Badge::Good(_) => glass::fill_rounded_on(g, pill(*i, *w), t.online.unwrap_or(t.good), 0.18, rd(20)),
                     overview::Badge::Plain(_) => glass::fill_rounded_on(g, pill(*i, *w), t.fg, 0.12, rd(20)),
                     _ => {}
                 }

@@ -30,21 +30,17 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
         // Explorer can run without topbar. Desktop labels have a separate Windows font.
         let style_changed = m == winrust_common::style::msg()
             || (m == WM_SETTINGCHANGE && (wp == SPI_SETNONCLIENTMETRICS as usize || (desk() && wp == SPI_SETICONTITLELOGFONT as usize)));
-        let windows_changed = (m == WM_THEMECHANGED || (m == WM_SETTINGCHANGE && wp == 0))
-            && winrust_common::style::refresh_windows_look();
-        if style_changed || windows_changed {
+        if style_changed {
             // the topbar switched the WinRust style or UI font: take it now (the desktop's list keeps its see-through colours)
-            if style_changed { ownstyle::load(); winrust_common::style::reload(); }
+            winrust_common::style::reload();
             menu::invalidate();
             if desk() {
                 ui::dark_mode();
                 desk_alpha::clear_label_cache(); fences::refresh_look();
                 let list = ST.with_borrow(|st| st.list);
                 if !list.is_null() {
-                    if style_changed {
-                        set_desktop_spacing(list);
-                        place_desk_list(list);
-                    }
+                    set_desktop_spacing(list);
+                    place_desk_list(list);
                 }
                 redraw_desktop(h);
             } else {

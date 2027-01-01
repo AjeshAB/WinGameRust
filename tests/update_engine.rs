@@ -69,7 +69,7 @@ fn copy_place(src: &Path, dst: &Path) -> Result<(), String> {
 }
 
 #[test]
-fn swaps_outdated_exe_installs_companion_and_records_version() {
+fn swaps_outdated_exe_and_records_version() {
     let root = temp_root("ok");
     let (work, home, bar) = (root.join("work"), root.join("home"), root.join("topbar"));
     fs::create_dir_all(&work).unwrap();
@@ -81,24 +81,23 @@ fn swaps_outdated_exe_installs_companion_and_records_version() {
     let base = "https://example.test/releases";
     let (transport, pubkey) = build_release(base, "v0.8.7", &[
         ("topbar.exe", b"new-topbar"),
-        ("oxid-settings.exe", b"new-oxid"),
-        ("rusty-lyrics.exe", b"new-lyrics"),
-        ("purge.exe", b"not-installed"),
+        ("reshell.exe", b"not-installed-next-to-it"),
+        ("debloat.exe", b"not-installed"),
     ]);
     let resolve = |name: &str| match name {
-        "topbar.exe" | "oxid-settings.exe" | "rusty-lyrics.exe" => vec![bar.join(name)],
-        "purge.exe" => vec![root.join("purge").join(name)],
+        "topbar.exe" | "reshell.exe" => vec![bar.join(name)],
+        "debloat.exe" => vec![root.join("debloat").join(name)],
         _ => vec![],
     };
 
     let cfg = ReleaseConfig { base, work: &work, home: &home, running_own: None, key: &pubkey, approved: None };
     let msg = check_release(&cfg, &transport, &resolve, &copy_place).unwrap();
-    assert!(msg.contains("topbar.exe") && msg.contains("oxid-settings.exe"));
-    assert!(!msg.contains("purge.exe"));
+    assert!(msg.contains("topbar.exe"));
+    assert!(!msg.contains("reshell.exe") && !msg.contains("debloat.exe"));
     assert_eq!(fs::read(bar.join("topbar.exe")).unwrap(), b"new-topbar");
-    assert_eq!(fs::read(bar.join("oxid-settings.exe")).unwrap(), b"new-oxid");
-    assert_eq!(fs::read(bar.join("rusty-lyrics.exe")).unwrap(), b"new-lyrics");
-    assert!(!root.join("purge").join("purge.exe").exists());
+    // only installed files are replaced: nothing new appears next to the bar
+    assert!(!bar.join("reshell.exe").exists());
+    assert!(!root.join("debloat").join("debloat.exe").exists());
     assert_eq!(fs::read_to_string(home.join("version.txt")).unwrap(), "v0.8.7");
     let _ = fs::remove_dir_all(&root);
 }
@@ -206,7 +205,7 @@ fn stage_two_keeps_both_plugin_markers_pending_until_recovery() {
     write_plugin_markers_in(&root, "v0.8.7", &old).unwrap();
     let apply = || engine::apply_embedded(
         &work, "v0.8.8", &[("rs-shell.exe", b"new")], |name| vec![root.join(name)], &copy_place,
-        || Some(Ok(false)), || write_plugin_markers_in(&root, "v0.8.8", &new),
+        || write_plugin_markers_in(&root, "v0.8.8", &new),
     );
     let backup = root.join("rs-shell.exe.old");
     fs::write(&backup, b"old").unwrap();
@@ -309,21 +308,21 @@ fn manual_check_requires_consent_and_pins_the_version() {
 #[test]
 fn plugin_staleness_compares_installed_files_with_the_installer_payload() {
     let root = temp_root("plugin-stale");
-    let (installed, gone) = (root.join("topbar.exe"), root.join("oxid-settings.exe"));
+    let (installed, gone) = (root.join("topbar.exe"), root.join("reshell.exe"));
     let mut expected = |n: &str| match n {
-        "topbar.exe" | "oxid-settings.exe" => Some(sha256_hex(b"new")),
+        "topbar.exe" | "reshell.exe" => Some(sha256_hex(b"new")),
         _ => None,
     };
     let mut on_disk = |p: &Path| fs::read(p).ok().map(|b| sha256_hex(&b));
     // same bytes as the payload: nothing to update, so a finished update is not offered again (#1411)
     fs::write(&installed, b"new").unwrap();
     assert!(!engine::plugin_stale(&[("topbar.exe", installed.clone())], &mut expected, &mut on_disk));
-    // a missing companion next to its host is stale
-    assert!(engine::plugin_stale(&[("topbar.exe", installed.clone()), ("oxid-settings.exe", gone.clone())], &mut expected, &mut on_disk));
+    // a missing file of the plugin next to its host is stale
+    assert!(engine::plugin_stale(&[("topbar.exe", installed.clone()), ("reshell.exe", gone.clone())], &mut expected, &mut on_disk));
     // an older installed copy is stale
     fs::write(&installed, b"old").unwrap();
     assert!(engine::plugin_stale(&[("topbar.exe", installed.clone())], &mut expected, &mut on_disk));
-    // missing primary binary for an installed plugin (e.g. legacy wiztree or IFEO-only rtaskmgr) is stale so Update repairs/migrates it
+    // missing primary binary for an installed plugin (e.g. an IFEO-only rtaskmgr) is stale so Update repairs/migrates it
     let other = root.join("elsewhere");
     fs::create_dir_all(&other).unwrap();
     assert!(engine::plugin_stale(&[("topbar.exe", other.join("topbar.exe"))], &mut expected, &mut on_disk));

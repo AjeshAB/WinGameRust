@@ -120,7 +120,6 @@ pub(crate) fn pages_for(build: impl Fn(usize) -> bool) -> Vec<Page> {
             ]);
             rows.extend(wall::link::rows());
             rows.extend(wall::lock::rows());
-                rows.extend(live::rows());
                 rows
             }),
         },
@@ -169,9 +168,7 @@ pub(crate) fn page_visible(page: usize) -> bool {
 
 fn personalization_rows() -> Vec<Row> {
     let head = |s: &str| Row::Header(s.into());
-    let mut rows = look::appearance_rows();
-    look::caelestia::sync_rows(&mut rows);
-    rows.extend(look::colors::rows());
+    let mut rows = look::colors::rows();
     rows.push(head(t!("Панель и рабочий стол WinRust", "WinRust bar & desktop", ar: "شريط وسطح مكتب WinRust", ja: "WinRust バーとデスクトップ", pt: "Barra e área de trabalho do WinRust", zh: "WinRust 任务栏与桌面", cs: "Lišta a plocha WinRust", es: "Barra y escritorio de WinRust", de: "WinRust-Leiste & Desktop", fr: "Barre et bureau WinRust", tr: "WinRust çubuğu ve masaüstü", tw: "WinRust 工作列與桌面", ko: "WinRust 표시줄 및 바탕 화면", uk: "Панель і робочий стіл WinRust", pl: "Pasek i pulpit WinRust")));
     rows.extend(look::personal_rows());
     rows.push(topbar_opts::tiler::row());
@@ -207,18 +204,16 @@ mod tests {
         let rows = personalization_rows();
         assert!(matches!(rows.first(), Some(Row::Header(_))));
         let headers: Vec<usize> = rows.iter().enumerate().filter_map(|(i, r)| matches!(r, Row::Header(_)).then_some(i)).collect();
-        assert_eq!(headers.len(), 8);
+        assert_eq!(headers.len(), 7);
         assert!(headers.windows(2).all(|w| w[1] > w[0] + 1), "every section must have at least one row");
         let pos = |pred: fn(&Row) -> bool| rows.iter().position(pred).expect("missing expected row");
         let order = [
-            pos(|r| matches!(r, Row::Cycle(_, _, Op::Gallery))),
             pos(|r| matches!(r, Row::Swatches(0) | Row::Info(..))),
             pos(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Switch(_, _, Op::Aurora)))),
             pos(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Switch(_, _, Op::Terminal)))),
             pos(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Cycle(_, _, Op::Look(7))))),
             pos(|r| matches!(r, Row::Cycle(_, _, Op::Look(10)))),
             pos(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Cycle(_, _, Op::Look(8))))),
-            pos(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Cycle(_, _, Op::Look(9))))),
             pos(|r| matches!(r, Row::Switch(_, _, Op::BarFlag(_)))),
             pos(|r| matches!(r, Row::Hint(inner, _) if matches!(inner.as_ref(), Row::Switch(_, _, Op::MiniButton)))),
             pos(|r| matches!(r, Row::Switch(_, _, Op::StartList))),

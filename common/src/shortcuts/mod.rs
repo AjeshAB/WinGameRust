@@ -14,7 +14,7 @@
 //!   `Win+1..9` bar apps, `CapsLock`/volume OSD, `Alt+PrtSc`/`Win+PrtSc` companions when `BarScreenshot` is default `PrtSc`,
 //!   Explorer `Ctrl+Shift+1..4`/`6` view-size and desktop-scale presets).
 //! - Guarded secondary fallbacks (`Win+Q` for `SearchWinS` when `BarCloseWindow` frees or yields it, `Win+;` for `BarEmoji`,
-//!   Explorer `Ctrl+N`/`Ctrl+D`/`F3`/`F4`/`Alt+D`/`Alt+Up`, PhotoView `Space`/`PgDn`/`Backspace`/`PgUp`/`0`)
+//!   Explorer `Ctrl+N`/`Ctrl+D`/`F3`/`F4`/`Alt+D`/`Alt+Up`)
 //!   that yield when overridden or disabled.
 //! - Excluded tools: `wintools`, `rust-settings`, `rust-shortcuts`, `rust-search` user mod hotkeys/hotstrings,
 //!   and non-interactive utilities (`ReShell`, `debloat`, `purge`, `rs-du`, `rs-wallpaper`, `oxid-settings`).
@@ -239,11 +239,11 @@ mod tests {
         assert_eq!(format_table(&defaults()), "");
         let mut t = defaults();
         t[Action::BarTile as usize] = sc(C | S, 0x54);
-        t[Action::DiskUp as usize] = NONE;
+        t[Action::TaskmgrSearch as usize] = NONE;
         let text = format_table(&t);
-        assert_eq!(text, "topbar.tile = Ctrl+Shift+T\nwiztree.up = none\n");
+        assert_eq!(text, "topbar.tile = Ctrl+Shift+T\ntaskmgr.search = none\n");
         assert_eq!(parse_table(&text), t);
-        assert_eq!(parse_table("# c\nbogus = x\ntopbar.tile = Q\nwiztree.up = F9\n")[Action::DiskUp as usize], sc(0, 0x78));
+        assert_eq!(parse_table("# c\nbogus = x\ntopbar.tile = Q\ntaskmgr.search = F9\n")[Action::TaskmgrSearch as usize], sc(0, 0x78));
         assert_eq!(parse_table("topbar.tile = Q")[Action::BarTile as usize], Action::BarTile.default(), "bare letter refused for a global one");
     }
 
@@ -259,7 +259,7 @@ mod tests {
             assert_eq!(conflict_for(a, a.default(), &t, false), None, "{}", a.id());
         }
         // F5 is refresh in three programs, which never run in one window
-        assert_eq!(conflict_for(Action::DiskRefresh, sc(0, 0x74), &t, false), None);
+        assert_eq!(conflict_for(Action::TaskmgrRefresh, sc(0, 0x74), &t, false), None);
         // Assigning BarTile's global Win+Alt+T to TaskmgrToggle is detected as a conflict
         assert_eq!(conflict_for(Action::TaskmgrToggle, sc(W | A, 0x54), &t, false), Some(Action::BarTile));
         assert_eq!(conflict_for(Action::ExplorerRename, sc(0, 0x74), &t, false), Some(Action::ExplorerRefresh));

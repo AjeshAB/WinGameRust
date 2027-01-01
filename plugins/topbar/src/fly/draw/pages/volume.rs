@@ -44,7 +44,7 @@ pub(in crate::fly::draw) unsafe fn paint_volume(dc: HDC, w: i32, h: i32, f_txt: 
 
     if crate::mac() {
         use crate::mac::{fill_round, wash};
-        let light = style().light();
+        let light = false;
         let white = rgb(255, 255, 255);
         let soft = mix(pal().text, pal().dim, 0.45);
         // Output device selector pill

@@ -16,12 +16,8 @@ pub(super) fn encode_island_opacity(pct: Option<u8>) -> u32 {
     pct.map_or(0, |v| v.min(100) as u32 + 1)
 }
 
-pub(super) fn resolve_island_opacity(bar_opacity: u8, island_opt: u32, is_mac: bool) -> u8 {
-    match decode_island_opacity(island_opt) {
-        Some(explicit) => explicit,
-        None if is_mac => 100,
-        None => bar_opacity.clamp(40, 100),
-    }
+pub(super) fn resolve_island_opacity(bar_opacity: u8, island_opt: u32) -> u8 {
+    decode_island_opacity(island_opt).unwrap_or_else(|| bar_opacity.clamp(40, 100))
 }
 
 pub(super) fn island_opacity_index(raw: u32) -> Option<usize> {
@@ -180,13 +176,6 @@ pub(crate) fn run_action(hwnd: HWND, id: u8) -> Option<String> {
             }
             None
         }
-        5 => {
-            let mut list = st::themes();
-            let n = (1..).find(|&k| !list.iter().any(|t| t.name == format!("Look {k}"))).unwrap_or(1);
-            list.push(st::Theme::current(&format!("Look {n}")));
-            st::save_themes(&list);
-            Some(tf!("Вид сохранён: Look {}", "Saved look: Look {}", ar: "المظهر المحفوظ: المظهر {}", zh: "已保存外观：Look {}", tw: "已儲存外觀：Look {}", es: "Aspecto guardado: Look {}", ja: "外観を保存しました: Look {}", pt: "Aparência salva: Look {}", uk: "Вигляд збережено: Look {}", fr: "Apparence enregistrée : Apparence {}", de: "Design gespeichert: Design {}", tr: "Görünüm kaydedildi: Görünüm {}", pl: "Zapisano wygląd: Wygląd {}", n))
-        }
         6 => {
             if let Some(d) = appdata_dir() {
                 for &(_, f, _) in FLAGS { let _ = std::fs::remove_file(d.join(f)); }
@@ -215,14 +204,6 @@ pub(crate) fn run_action(hwnd: HWND, id: u8) -> Option<String> {
             }
             reload_topbar(0);
             Some(t!("Настройки панели сброшены", "Topbar settings reset to defaults", ar: "أُعيد تعيين إعدادات Topbar إلى الافتراضيات", zh: "任务栏设置已恢复默认", tw: "工作列設定已恢復預設", es: "Configuración restablecida", ja: "設定を既定値に戻しました", pt: "Configurações restauradas", uk: "Налаштування панелі скинуто", fr: "Réglages de Topbar réinitialisés", de: "Topbar-Einstellungen zurückgesetzt", tr: "Topbar ayarları varsayılana döndürüldü", pl: "Przywrócono domyślne ustawienia paska").into())
-        }
-        10..=25 => {
-            if let Some(th) = st::themes().get((id - 10) as usize) {
-                th.apply();
-                reload_topbar(0);
-                return Some(tf!("Применён вид: {}", "Applied look: {}", ar: "المظهر المطبّق: {}", zh: "已应用外观：{}", tw: "已套用外觀：{}", es: "Aspecto aplicado: {}", ja: "外観を適用しました: {}", pt: "Aparência aplicada: {}", uk: "Застосовано вигляд: {}", fr: "Apparence appliquée : {}", de: "Design angewendet: {}", tr: "Görünüm uygulandı: {}", pl: "Zastosowano wygląd: {}", th.name));
-            }
-            None
         }
         _ => None,
     }

@@ -157,7 +157,6 @@ pub(crate) unsafe fn repair_work_areas() {
 pub(crate) unsafe fn sync() {
     per_monitor(|| {
         APPLIED.set(Some(hidden()));
-        own::forget_keys();
         let want: Vec<[i32; 4]> = if enabled() { with_bar().into_iter().map(|(m, _)| m).collect() } else { Vec::new() };
         if bars().iter().map(|b| b.1).ne(want.iter().copied()) {
             release();

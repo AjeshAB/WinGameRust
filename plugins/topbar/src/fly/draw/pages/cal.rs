@@ -139,11 +139,6 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
                     SelectObject(dc, f_label);
                     let (left, right) = mirror_span(w, 24, w - 56, cal_rtl());
                     let title = RECT { left: sc(left), top: rect.top + sc(6), right: sc(right), bottom: rect.top + sc(24) };
-                    if let Some(t) = i18n::style::atmos::current() {
-                        let (left, right) = if cal_rtl() { (rect.right - sc(5), rect.right - sc(2)) } else { (rect.left + sc(2), rect.left + sc(5)) };
-                        let tab = RECT { left, right, top: title.top, bottom: title.bottom };
-                        fill(dc, tab, t.pal.accent, sc(2));
-                    }
                     text(dc, &n.app, title, pal().text, start);
                     SelectObject(dc, f_small);
                     let area = RECT { left: title.left, top: rect.top + sc(26), right: title.right, bottom: rect.bottom - sc(6) };

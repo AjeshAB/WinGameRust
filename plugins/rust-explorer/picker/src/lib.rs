@@ -9,7 +9,7 @@ use windows_sys::Win32::{
     System::LibraryLoader::GetModuleHandleW,
     UI::{Controls::*, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
-use winrust_common::{style::{pal, style, ui_face, icon_face}, t};
+use winrust_common::{style::{pal, ui_face, icon_face}, t};
 
 pub(crate) const READY: u32 = WM_APP+1;
 pub(crate) const ACTION: u32 = WM_APP+2;
@@ -246,7 +246,7 @@ pub fn open(owner: HWND, folder: Option<&Path>, spec: &str, external: bool) -> C
             WS_POPUP|WS_CAPTION|WS_SYSMENU|WS_THICKFRAME|WS_CLIPCHILDREN,(r.left+r.right-width)/2,(r.top+r.bottom-height)/2,width,height,parent,null_mut(),instance,null());
         if h.is_null() { return Choice::Windows; }
         let view=View { dpi:Cell::new(dpi),fonts:Cell::new(fonts(dpi)),surface:CreateSolidBrush(pal().bg),rows:RefCell::default(),visible:RefCell::default() };
-        let dark=(!style().light()) as i32;
+        let dark=1i32;
         DwmSetWindowAttribute(h,20,&dark as *const _ as _,4);
         SetWindowLongPtrW(h,GWLP_USERDATA,&view as *const _ as _);
         let disable=!external && !owner.is_null() && IsWindowEnabled(owner)!=0;

@@ -66,15 +66,13 @@ pub(super) unsafe fn render(hwnd: HWND, m: Option<&crate::quick::Media>, alert: 
 
     // 1. the mask: the pill (or the notch, its top corners square under the screen edge) in white, anti-aliased
     px.fill(0);
-    let dash = winrust_common::style::caelestia() && lh > (COMPACT.1 + EXPANDED_IDLE.1) / 2.0;
-    let notched = notch() || dash; // the dashboard hangs from the frame: square top corners
+    let notched = notch();
     let radius = (h as f32).min(scaled(if notch() { 40 } else { 52 }) as f32); // corner diameter: a capsule while small, soft corners when open
     pill_mask(dc, w, h, radius, notched);
     let mask = std::slice::from_raw_parts_mut(mask_ptr, (w * h) as usize);
     for (dst, p) in mask.iter_mut().zip(px.iter()) {
         *dst = (p >> 8 & 0xFF) as u8; // green channel = coverage
     }
-    if dash { super::dashboard::shape(mask, w, h); }
 
     // 2. the content: black in the macOS style (the island is, whatever the dock's glass), else the bar's colours
     let p = pal();
@@ -84,7 +82,6 @@ pub(super) unsafe fn render(hwnd: HWND, m: Option<&crate::quick::Media>, alert: 
     let (bg, line) = (mix(mix(bg, white, 0.5), bg, grown), mix(mix(bg, white, 0.5), line, grown));
     let wash = |k: f32| mix(bg, white, k);
     let dib = |c: u32| (c & 255) << 16 | (c & 0xFF00) | (c >> 16 & 255); // COLORREF -> DIB pixel
-    let line = if dash { bg } else { line }; // no outline where it grows out of the frame
     px.fill(dib(line));
     let inset = sc(1).max(1) as f32;
     let (iy, ih) = if notched { (0.0, h as f32 - inset) } else { (inset, h as f32 - 2.0 * inset) };
@@ -113,9 +110,6 @@ pub(super) unsafe fn render(hwnd: HWND, m: Option<&crate::quick::Media>, alert: 
     if asking && lh > COMPACT.1 + 8.0 {
         card::draw(dc, w, h, top_pad, hot, fonts.semi, fonts.small, card::Colors { bg, white, dim, accent });
     } else if !alert && !asking && lh > (COMPACT.1 + EXPANDED_IDLE.1) / 2.0 {
-        if winrust_common::style::caelestia() {
-            super::dashboard::draw(dc, w, m, hot, &fonts);
-        } else {
         let y = |v: i32| top_pad + sc(v);
         let btns = buttons(w, h, m.is_some(), timer, DATE_W.get());
         let muted = VOL.get().1;
@@ -226,7 +220,6 @@ pub(super) unsafe fn render(hwnd: HWND, m: Option<&crate::quick::Media>, alert: 
                     }
                 }
             }
-        }
         }
     } else if h > scaled(16) {
         if let Some((glyph, line1, level)) = hud {

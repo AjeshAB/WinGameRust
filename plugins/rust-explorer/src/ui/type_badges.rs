@@ -83,13 +83,13 @@ pub(crate) fn glyph(kind: BadgeKind) -> &'static str {
     }
 }
 
-fn glyph_color(kind: BadgeKind, light: bool) -> u32 {
+fn glyph_color(kind: BadgeKind) -> u32 {
     let tint = match kind {
-        BadgeKind::Image => if light { rgb(24, 118, 210) } else { rgb(96, 198, 255) },
-        BadgeKind::Video => if light { rgb(124, 58, 202) } else { rgb(194, 146, 255) },
-        BadgeKind::Audio => if light { rgb(194, 48, 108) } else { rgb(255, 142, 184) },
-        BadgeKind::Document => if light { rgb(36, 108, 178) } else { rgb(134, 204, 255) },
-        BadgeKind::Archive => if light { rgb(168, 104, 16) } else { rgb(255, 202, 102) },
+        BadgeKind::Image => rgb(96, 198, 255),
+        BadgeKind::Video => rgb(194, 146, 255),
+        BadgeKind::Audio => rgb(255, 142, 184),
+        BadgeKind::Document => rgb(134, 204, 255),
+        BadgeKind::Archive => rgb(255, 202, 102),
     };
     mix(pal().text, tint, 0.55)
 }
@@ -111,9 +111,8 @@ pub(crate) fn badge_rect(icon_rect: RECT, px: i32) -> RECT {
 unsafe fn draw_badge(dc: HDC, r: RECT, kind: BadgeKind) {
     let side = (r.right - r.left).min(r.bottom - r.top);
     if side <= 2 { return; }
-    let light = winrust_common::style::style().light();
-    let bg = if light { winrust_common::style::card() } else { mix(pal().bg, 0, 0.35) };
-    let border = mix(pal().line, pal().text, if light { 0.24 } else { 0.30 });
+    let bg = mix(pal().bg, 0, 0.35);
+    let border = mix(pal().line, pal().text, 0.30);
     let rad = sc(5).min(side / 2);
     fill(dc, r, border, rad);
     let inner = rc(r.left + 1, r.top + 1, r.right - 1, r.bottom - 1);
@@ -123,7 +122,7 @@ unsafe fn draw_badge(dc: HDC, r: RECT, kind: BadgeKind) {
     let logical_glyph = (((side as f32 / scale().max(0.5)) * 0.62).round() as i32).clamp(8, 14);
     let f = kept_font(logical_glyph, 400, winrust_common::style::icon_face()) as HFONT;
     let old = SelectObject(dc, f);
-    text(dc, glyph(kind), inner, glyph_color(kind, light), DT_CENTER);
+    text(dc, glyph(kind), inner, glyph_color(kind), DT_CENTER);
     SelectObject(dc, old);
 }
 

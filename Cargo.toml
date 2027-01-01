@@ -14,14 +14,6 @@ name = "install-owned"
 path = "common/src/install/owned.rs"
 
 [[test]]
-name = "wintools-links"
-path = "src/install/wintools_links.rs"
-
-[[test]]
-name = "install-assoc"
-path = "src/install/tools/assoc.rs"
-
-[[test]]
 name = "install-selection"
 path = "src/selection.rs"
 
@@ -40,14 +32,6 @@ path = "src/cli/list.rs"
 [[test]]
 name = "install-preview"
 path = "src/cli/preview.rs"
-
-[[test]]
-name = "cli-wintools"
-path = "src/cli/wintools.rs"
-
-[[test]]
-name = "ui-wintools-state"
-path = "src/ui/wintools_state.rs"
 
 [[test]]
 name = "ui-model"
@@ -100,10 +84,6 @@ name = "install-shell"
 path = "src/install/shell.rs"
 
 [[test]]
-name = "install-lyrics"
-path = "src/install/lyrics.rs"
-
-[[test]]
 name = "install-sid"
 path = "src/install/sid.rs"
 
@@ -136,17 +116,9 @@ members = [
     "plugins/rust-explorer",
     "plugins/rust-explorer/picker",
     "plugins/rs-shell",
-    "plugins/rs-wallpaper",
-    "plugins/wiztree",
-    "plugins/photoview",
-    "plugins/view-bar-spotify",
-    "plugins/rusty-lyrics",
     "plugins/debloat",
-    "plugins/purge",
     "plugins/rust-settings",
     "plugins/rust-shortcuts",
-    "plugins/wintools",
-    "plugins/oxid-settings",
     "tools/winrust-sign",
     "tools/winrust-dev-dl",
 ]

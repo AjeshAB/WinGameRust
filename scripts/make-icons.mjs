@@ -12,17 +12,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const art = readFileSync(join(root, "scripts/icons/art.js"), "utf8").replace(/^module\.exports.*$/m, "");
 
 // [id in art.js, exe icon file, .rc file, resource id of the program's icon (0: exe icon only)]
-const tool = (id, n) => [id, `plugins/wintools/icons/${id}.ico`, "plugins/wintools/app.rc", n];
 const app = (id, dir, n = 1) => [id, `${dir}app.ico`, `${dir}app.rc`, n];
 const APPS = [
   app("app", ""), app("explorer", "plugins/rust-explorer/"), app("settings", "plugins/rust-settings/"),
-  app("topbar", "plugins/topbar/"), app("wiztree", "plugins/wiztree/"), app("photoview", "plugins/photoview/"),
+  app("topbar", "plugins/topbar/"),
   app("rtaskmgr", "plugins/rtaskmgr-win32/"), app("rust-search", "plugins/rust-search/"),
-  tool("notepad", 1), tool("calc", 2), tool("regedit", 3), tool("events", 4), tool("devices", 5), tool("disks", 6),
-  tool("player", 7), tool("notify", 8),
   app("reshell", "ReShell/", 0), app("debloat", "plugins/debloat/", 0),
-  app("purge", "plugins/purge/", 0), app("rs-du", "plugins/rs-du/", 0), app("rs-shell", "plugins/rs-shell/", 0),
-  ["oxid-settings", "plugins/oxid-settings/oxid.ico", "plugins/oxid-settings/app.rc", 0],
+  app("rs-du", "plugins/rs-du/", 0), app("rs-shell", "plugins/rs-shell/", 0),
 ];
 
 // The looks, in the order of common/src/icons.rs: the styles' palettes (common/src/style.rs). `own`: the style is
@@ -107,7 +103,6 @@ jobs.forEach((j, i) => {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, Buffer.concat([head, ...pngs]));
   // Oxid's window and header logo is a picture of its own
-  if (j.id === "oxid-settings") writeFileSync(join(dirname(path), "oxid.png"), pngs.at(-1));
 });
 
 const MARK = "// window icons by style and variant (scripts/make-icons.mjs): id * 100 + variant * 10 + look";

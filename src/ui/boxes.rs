@@ -83,26 +83,6 @@ pub(crate) fn update_box() -> Box4 {
     [PAD + 130.0, UP_T, lang_box()[0] - 10.0, UP_T + LINK_H]
 }
 
-thread_local! { pub(crate) static SHOW_DEFAULT: Cell<Option<bool>> = const { Cell::new(None) }; } // computed once per job
-
-pub(crate) fn show_default_link() -> bool {
-    SHOW_DEFAULT.with(|c| {
-        c.get().unwrap_or_else(|| {
-            let installed = RESULTS.lock().unwrap().iter().any(|(i, install, err)| *install && err.is_none() && PLUGINS[*i].name == "wintools");
-            let notepad = wt_installed_selection().has(winrust_common::wintools::WtTool::Notepad);
-            let v = installed && notepad && !text_default_is_ours();
-            c.set(Some(v));
-            v
-        })
-    })
-}
-
-pub(crate) fn text_default_is_ours() -> bool {
-    let base = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.txt";
-    let choice = reg_str(&format!(r"{base}\UserChoiceLatest\ProgId"), "ProgId").or_else(|| reg_str(&format!(r"{base}\UserChoice"), "ProgId"));
-    choice.is_some_and(|p| p.eq_ignore_ascii_case("WinRustText"))
-}
-
 /// On/off switch inside the settings panel's `row` (0-indexed).
 pub(crate) fn switch_box_row(w: f32, two_rows: bool, row: usize) -> Box4 {
     let (d, _, _) = settings_boxes_for(w, two_rows);

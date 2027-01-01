@@ -8,9 +8,9 @@ pub(super) fn rr(v: i32) -> i32 {
     if style().square() { 0 } else { sc(v) }
 }
 
-/// The bar sits at the top of the screen (by position setting, or the tiling style with no position chosen).
+/// The bar sits at the top of the screen (by position setting).
 pub(super) fn at_top() -> bool {
-    !vert() && (i18n::style::side() == i18n::style::Side::Top || (i18n::style::tiling_top() && !dock()))
+    !vert() && i18n::style::side() == i18n::style::Side::Top
 }
 
 /// The bar stands on the left or right edge of the screen (its "width" is bar_h(), it spans the screen height).
@@ -18,24 +18,23 @@ pub(super) fn vert() -> bool {
     matches!(i18n::style::side(), i18n::style::Side::Left | i18n::style::Side::Right)
 }
 
-/// Whether the bottom-edge bar uses the floating layout: always for Dock and the macOS style, with the floating dock
-/// option on (the bar then floats over windows that keep the whole screen), or otherwise only when autohide and the
-/// option are on.
-pub(super) fn floats(s: Style, side: i18n::style::Side, autohide: bool, enabled: bool, float_dock: bool) -> bool {
-    side == i18n::style::Side::Bottom && (matches!(s, Style::Dock | Style::Mac) || float_dock || (autohide && enabled))
+/// Whether the bottom-edge bar uses the floating layout: with the floating dock option on (the bar then floats over
+/// windows that keep the whole screen), or otherwise only when autohide and the option are on.
+pub(super) fn floats(side: i18n::style::Side, autohide: bool, enabled: bool, float_dock: bool) -> bool {
+    side == i18n::style::Side::Bottom && (float_dock || (autohide && enabled))
 }
 
 pub(super) fn floating_bar() -> bool {
-    !matches!(style(), Style::Dock | Style::Mac) && floats(style(), i18n::style::side(), i18n::style::autohide(), i18n::style::floating(), opt(Opt::FloatDock) != 0)
+    floats(i18n::style::side(), i18n::style::autohide(), i18n::style::floating(), opt(Opt::FloatDock) != 0)
 }
 
 /// The floating dock (a pill in the middle of the bottom edge); the macOS style is a dock too.
 pub(super) fn dock() -> bool {
-    floats(style(), i18n::style::side(), i18n::style::autohide(), i18n::style::floating(), opt(Opt::FloatDock) != 0)
+    floats(i18n::style::side(), i18n::style::autohide(), i18n::style::floating(), opt(Opt::FloatDock) != 0)
 }
 /// The macOS style.
 pub(super) fn mac() -> bool {
-    style() == Style::Mac
+    false
 }
 /// The macOS dock: a glass shelf as wide as its icons, magnifying under the pointer.
 pub(super) fn mac_dock() -> bool {
@@ -175,17 +174,17 @@ pub(super) fn lang_slot() -> i32 {
 
 /// The network icon's slot, 0 when it is hidden (topbar-no-network.txt).
 pub(super) fn net_slot() -> i32 {
-    if opt(Opt::NoNet) != 0 { 0 } else if winrust_common::style::caelestia() { paint::STATUS_SLOT } else { tray_grid::metrics().wifi }
+    if opt(Opt::NoNet) != 0 { 0 } else { tray_grid::metrics().wifi }
 }
 
 /// The sound icon's slot, 0 when it is hidden (topbar-no-sound.txt).
 pub(super) fn vol_slot() -> i32 {
-    if opt(Opt::NoSound) != 0 { 0 } else if winrust_common::style::caelestia() { paint::STATUS_SLOT } else { tray_grid::metrics().vol }
+    if opt(Opt::NoSound) != 0 { 0 } else { tray_grid::metrics().vol }
 }
 
 /// The PC battery slot (icon + percentage), 0 when no battery is present.
 pub(super) fn bat_slot() -> i32 {
-    if BAT.get().0 < 0 { 0 } else if winrust_common::style::caelestia() { paint::STATUS_SLOT } else { tray_grid::metrics().bat }
+    if BAT.get().0 < 0 { 0 } else { tray_grid::metrics().bat }
 }
 
 /// One connected device's battery slot (icon + percentage).
@@ -200,11 +199,6 @@ pub(super) fn sys_w() -> i32 {
         return unsafe { mac::status().0.w }; // the Oxid dock lays the group out by its symbols' ink
     }
     let g = tray_grid::metrics();
-    if winrust_common::style::caelestia() {
-        // the side bar's own equal slots
-        let pill = net_slot() + vol_slot() + bat_slot();
-        return sc(lang_slot() + if pill > 0 { pill + g.end } else { 0 });
-    }
     let total = g.sys_logical_width(
         opt(Opt::NoLang) == 0,
         opt(Opt::NoNet) == 0,

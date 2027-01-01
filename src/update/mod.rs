@@ -13,7 +13,7 @@ mod manifest;
 mod schedule;
 mod swap;
 pub(crate) use swap::target_files;
-use engine::{ReleaseConfig, ReleaseTransport, apply_targets, combine_outcomes, needs_update, place_own};
+use engine::{ReleaseConfig, ReleaseTransport, combine_outcomes, place_own};
 use i18n::install::{ARP_KEY as ARP, autoupdate_enabled, home, self_exe, version_file};
 use manifest::{marker_outdated, sha256_hex, ver};
 

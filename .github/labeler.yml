@@ -30,7 +30,6 @@ rust-settings:
   - changed-files:
       - any-glob-to-any-file:
           - 'plugins/rust-settings/**'
-          - 'plugins/oxid-settings/**'
 
 rs-shell:
   - changed-files:
@@ -52,19 +51,12 @@ plugins:
   - changed-files:
       - any-glob-to-any-file:
           - 'plugins/debloat/**'
-          - 'plugins/photoview/**'
-          - 'plugins/purge/**'
           - 'plugins/rs-du/**'
-          - 'plugins/rs-wallpaper/**'
           - 'plugins/rust-shortcuts/**'
-          - 'plugins/wintools/**'
-          - 'plugins/wiztree/**'
 
 i18n:
   - changed-files:
       - any-glob-to-any-file:
-          - 'README.*.md'
-          - 'ROADMAP.*.md'
           - 'scripts/check-zh-tw.py'
           - 'scripts/check-zh-cn.py'
 

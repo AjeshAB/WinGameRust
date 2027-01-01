@@ -22,7 +22,6 @@ pub(crate) fn start(hwnd: HWND, which: usize, job: impl FnOnce() -> Result<Strin
     BUSY.store(true, Relaxed);
     REMOVING_ALL.set(which == PLUGINS.len());
     RESULTS.lock().unwrap().clear();
-    SHOW_DEFAULT.set(None);
     MSG.lock().unwrap().0.clear();
     HOVER.set(None);
     PAGE.set(2);
@@ -37,7 +36,6 @@ pub(crate) fn start(hwnd: HWND, which: usize, job: impl FnOnce() -> Result<Strin
             Err(e) => (tf!("Ошибка: {e}", "Error: {e}", ar: "خطأ: {e}", ja: "エラー: {e}", pt: "Erro: {e}", zh: "错误：{e}", es: "Error: {e}", de: "Fehler: {e}", fr: "Erreur : {e}", tr: "Hata: {e}", tw: "錯誤：{e}", uk: "Помилка: {e}", pl: "Błąd: {e}"), false),
         };
         refresh();
-        wt_sync_installed_from_disk();
         BUSY.store(false, Relaxed);
         unsafe { PostMessageW(h as HWND, WM_DONE, 0, 0) };
     });
@@ -69,7 +67,6 @@ pub(crate) unsafe fn finished(hwnd: HWND) {
 /// The desktop's job: removes what was unticked, installs what was ticked, nothing else. A failed step does not
 /// stop the others; the failures are listed at the end. `h` = window to repaint between steps.
 pub(crate) fn apply(h: isize) -> Result<String, String> {
-    set_wt_target(Some(wt_selected()));
     let (rm, add) = diff();
     // diff() lists removals in reverse install order already: rust-explorer before topbar, else rs-shell restarts the bar or starts an Explorer that never becomes the shell (#324)
     apply_steps(h, rm.iter().map(|&i| (i, false)).chain(add.iter().map(|&i| (i, true))).collect(), false)
@@ -94,7 +91,6 @@ pub(crate) fn apply_steps(h: isize, steps: Vec<(usize, bool)>, update: bool) -> 
             }
         }
         refresh();
-        wt_sync_installed_from_disk();
     }
     STEPS.lock().unwrap().clear();
     let mut done = vec![];
@@ -110,11 +106,6 @@ pub(crate) fn apply_steps(h: isize, steps: Vec<(usize, bool)>, update: bool) -> 
     }
     let note = if warned { t!(" Есть предупреждения (см. %ProgramData%\\plugin-launcher\\install.log).", " There are warnings (see %ProgramData%\\plugin-launcher\\install.log).", ar: " توجد تحذيرات (راجع %ProgramData%\\plugin-launcher\\install.log).", ja: " 警告があります (%ProgramData%\\plugin-launcher\\install.log を参照)。", pt: " Há avisos (veja %ProgramData%\\plugin-launcher\\install.log).", zh: " 有警告（见 %ProgramData%\\plugin-launcher\\install.log）。", es: " Hay advertencias (consulta %ProgramData%\\plugin-launcher\\install.log).", de: " Es gibt Warnungen (siehe %ProgramData%\\plugin-launcher\\install.log).", fr: " Il y a des avertissements (voir %ProgramData%\\plugin-launcher\\install.log).", tr: " Uyarılar var (bkz. %ProgramData%\\plugin-launcher\\install.log).", tw: " 發生警告（請參閱 %ProgramData%\\plugin-launcher\\install.log）。", uk: " Є попередження (див. %ProgramData%\\plugin-launcher\\install.log).", pl: " Są ostrzeżenia (zobacz %ProgramData%\\plugin-launcher\\install.log).") } else { "" };
     Ok(format!("{done}.{note}"))
-}
-
-/// A purge that has run stays on: unticking it would only delete purge.exe, the apps do not come back.
-pub(crate) fn locked(i: usize) -> bool {
-    PLUGINS[i].name == "purge" && INSTALLED[i].load(Relaxed)
 }
 
 pub(crate) unsafe fn ask(hwnd: HWND, d: Dialog) {
@@ -135,7 +126,6 @@ pub(crate) unsafe fn close_dialog(hwnd: HWND, run: bool) {
             rollback_with(Settings::Ask, |i, r| {
                 RESULTS.lock().unwrap().push((i, false, r.err().map(str::to_string)));
                 refresh();
-                wt_sync_installed_from_disk();
             })
         }),
         Act::InstallAll => {
@@ -144,10 +134,7 @@ pub(crate) unsafe fn close_dialog(hwnd: HWND, run: bool) {
         }
         Act::UpdatePicked => {
             let (h, steps) = (hwnd as isize, picked().into_iter().map(|i| (i, true)).collect());
-            start(hwnd, STARTING, move || {
-                set_wt_target(None); // preserve the installed wintools subset on update
-                apply_steps(h, steps, true)
-            })
+            start(hwnd, STARTING, move || apply_steps(h, steps, true))
         }
     }
 }

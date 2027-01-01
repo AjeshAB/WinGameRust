@@ -3,8 +3,8 @@
 use super::*;
 
 pub(super) unsafe fn reset_section(h: HWND, s: usize) {
-    use i18n::style::{self as st, Style};
-    if bar_settings_locked() && s != 7 {
+    use i18n::style as st;
+    if bar_settings_locked() && s != 6 {
         RESET_ARMED.set(false);
         InvalidateRect(h, null(), 0);
         return; // the policy forbids changing bar settings: their reset too, as in `activate`
@@ -14,17 +14,13 @@ pub(super) unsafe fn reset_section(h: HWND, s: usize) {
     }
     match s {
         0 => {
-            st::Theme { name: String::new(), style: Style::Normal, colors: [u32::MAX; 8], opacity: 100 }.apply();
+            st::reset_custom();
+            st::set_bar_opacity(100);
             off!(Opt::PreviewGlass, Opt::DimIdle, Opt::DimStrength, Opt::DimDelay, Opt::FlatBar, Opt::OpaqueMaximized, Opt::NoTrayLine);
             relook(false);
             second::invalidate();
         }
         1 => {
-            st::save_themes(&[]);
-            let _ = st::set_windows_looks(&Default::default());
-            relook(true);
-        }
-        2 => {
             st::reset_side();
             st::set_bar_size(1);
             st::set_icon_size(60);
@@ -36,7 +32,7 @@ pub(super) unsafe fn reset_section(h: HWND, s: usize) {
             second::invalidate();
             relook(true);
         }
-        3 => {
+        2 => {
             st::set_align_left(!i18n::win11());
             st::set_start_left(false);
             st::set_tray_all(false);
@@ -46,7 +42,7 @@ pub(super) unsafe fn reset_section(h: HWND, s: usize) {
             second::invalidate();
             relook(true);
         }
-        4 => {
+        3 => {
             preferences::reset();
             crate::set_stick(false);
             crate::tiler::stop();
@@ -58,16 +54,16 @@ pub(super) unsafe fn reset_section(h: HWND, s: usize) {
             crate::refresh_windows();
             relook(false);
         }
-        5 => {
+        4 => {
             off!(Opt::Island, Opt::IslandNotch, Opt::IslandStats, Opt::IslandSpeed, Opt::IslandDelay, Opt::IslandQuiet, Opt::IslandAlertSize, Opt::IslandFullscreen, Opt::IslandAllScreens, Opt::IslandRest, Opt::IslandOpacity);
             off!(Opt::Island, Opt::IslandNotch, Opt::IslandStats, Opt::IslandSpeed, Opt::IslandDelay, Opt::IslandQuiet, Opt::IslandAlertSize, Opt::IslandFullscreen, Opt::IslandAllScreens, Opt::IslandNoOpen, Opt::IslandRest);
             island::update();
         }
-        6 => {
+        5 => {
             crate::clip::toolbar::reset();
             off!(Opt::NoSnip, Opt::ShotAlways, Opt::PrtScRegion, Opt::PrtScWindows, Opt::ShotNoClip, Opt::ShotNoFile, Opt::ShotFormat, Opt::ShotQuality, Opt::ShotKey, Opt::ShotLens, Opt::ColorRgb, Opt::ShotHint, Opt::ShotAutoCopy, Opt::RecNoSound, Opt::RecMic, Opt::RecAutoCopy);
         }
-        7 => {
+        6 => {
             // the default is Windows' own display language: the choice file goes away, the reload follows Windows
             if let Some(f) = std::env::var_os("ProgramData").map(|p| std::path::PathBuf::from(p).join("WinRust").join("lang.txt")) {
                 _ = std::fs::remove_file(f);
@@ -76,13 +72,13 @@ pub(super) unsafe fn reset_section(h: HWND, s: usize) {
             InvalidateRect(BAR.load(Relaxed) as HWND, null(), 0);
         }
         // the Bar menu section: its order, lock and hints, nothing else
-        9 => {
+        8 => {
             _ = std::fs::remove_file(crate::barmenu::file());
             _ = std::fs::remove_file(crate::arrange::lock_file());
             crate::arrange::LOCK.store(0xFF, Relaxed);
             off!(Opt::NoMenuHints);
         }
-        10 => {
+        9 => {
             clock_format::reset();
             off!(Opt::NoClock, Opt::CalClock, Opt::CalNoReminders, Opt::CalNoNotifs, Opt::CalJump);
             relook(true);

@@ -1,12 +1,13 @@
 use super::*;
-use winrust_common::assoc::{PV_APP, PV_EXTS, PV_PROG};
 
 pub(crate) fn st_install() -> Result<(), String> {
-    let r = tool_install("rust-settings.exe", &st_dir(), Some("WinRust Settings")).and_then(|_| tool_install("rs-wallpaper.exe", &st_dir(), None));
-    // the update ended a playing video wallpaper: start it again (it exits at once when none is chosen)
+    let r = tool_install("rust-settings.exe", &st_dir(), Some("WinRust Settings"));
+    // WinRust also put its video-wallpaper player here; WinGameRust does not ship it, so an install from WinRust loses it
     let player = st_dir().join("rs-wallpaper.exe");
     if player.is_file() {
-        let _ = winrust_common::launch::executable_args(&player, &[]);
+        let _ = run("taskkill", &["/f", "/im", "rs-wallpaper.exe"]);
+        let _ = reg_del_val(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "WinRustWallpaper");
+        soft("rs-wallpaper", super::owned::remove_file(&player));
     }
     // replacing the exe ended the night-light helper (same exe), and the filter then went away for good at the next game or
     // sleep. Only while it is on: a helper started with the filter off puts neutral colours over a calibrated screen.
@@ -67,49 +68,6 @@ pub(crate) fn files_uninstall() -> Result<(), String> {
     tool_remove("rust-explorer-app")
 }
 
-/// Also moves an old install out of the real WizTree's folder: the shortcut then points at the new place.
-pub(crate) fn wz_install() -> Result<(), String> {
-    tool_install("wiztree.exe", &wz_dir(), Some("WinRust Disk"))?;
-    soft("wiztree", wz_drop_old());
-    Ok(())
-}
-
-pub(crate) fn wz_uninstall() -> Result<(), String> {
-    match (tool_remove("wiztree"), wz_drop_old()) {
-        (Ok(()), r) | (r, Ok(())) => r,
-        (Err(a), Err(b)) => Err(format!("{a}; {b}")),
-    }
-}
-
-/// "Open with" entry and a Default apps entry; the default itself stays the user's choice (Windows does not allow setting it from code).
-pub(crate) fn pv_install() -> Result<(), String> {
-    tool_install("photoview.exe", &pv_dir(), Some("Photo viewer"))?;
-    // Keep the import in the protected staging directory. A pre-existing register.reg can belong to someone else.
-    with_payload(&[], |dir| {
-        let f = dir.join("register.reg");
-        fs::write(&f, pv_registration()).map_err(|e| format!("{}: {e}", f.display()))?;
-        run("reg", &["import", &f.display().to_string()])
-    })?;
-    super::assoc::notify_assoc_changed();
-    Ok(())
-}
-
-pub(super) fn pv_registration() -> String {
-    super::assoc::pv_registration_for(&pv_dir().join("photoview.exe").display().to_string())
-}
-
-pub(crate) fn pv_uninstall() -> Result<(), String> {
-    for e in PV_EXTS {
-        let _ = reg_del_val(&format!(r"HKLM\SOFTWARE\Classes\.{e}\OpenWithProgids"), PV_PROG);
-    }
-    let _ = reg_del_val(r"HKLM\SOFTWARE\RegisteredApplications", PV_APP);
-    let _ = reg_del_tree(&format!(r"HKLM\SOFTWARE\Classes\{PV_PROG}"));
-    let _ = reg_del_tree(r"HKLM\SOFTWARE\Classes\Applications\photoview.exe");
-    let _ = reg_del_tree(r"HKLM\SOFTWARE\WinRust\PhotoView");
-    super::assoc::notify_assoc_changed();
-    tool_remove("photoview")
-}
-
 /// Installing = applying: debloat.exe --apply writes an undo file first, uninstalling plays it back.
 pub(crate) fn db_install() -> Result<(), String> {
     tool_install("debloat.exe", &db_dir(), None)?;
@@ -122,21 +80,4 @@ pub(crate) fn db_uninstall() -> Result<(), String> {
         out(&exe.display().to_string(), &["--undo"])?; // on failure the exe and the undo file stay, so it can be repeated
     }
     tool_remove("debloat")
-}
-
-/// Installing = removing: purge.exe --apply deletes the bundled apps and telemetry tasks FOR GOOD. Uninstalling only deletes
-/// purge.exe itself; there is nothing to put back. OneDrive, Edge and the apps in everyday use are not part of it (`purge.exe --apply --onedrive --edge --all`).
-pub(crate) fn pu_install() -> Result<(), String> {
-    let update = pu_dir().join("purge.exe").is_file();
-    tool_install("purge.exe", &pu_dir(), None)?;
-    // an update only replaces the exe: removing apps again would take the ones the person has reinstalled since
-    if !update {
-        // Windows refuses some apps on some builds (#296). What is gone is gone: a rollback would only take purge.exe away
-        soft("purge", out(&pu_dir().join("purge.exe").display().to_string(), &["--apply"]).map(|_| ()));
-    }
-    Ok(())
-}
-
-pub(crate) fn pu_uninstall() -> Result<(), String> {
-    tool_remove("purge")
 }

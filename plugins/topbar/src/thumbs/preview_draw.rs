@@ -133,7 +133,6 @@ pub(super) unsafe fn paint_pv(host: HWND, p: &PvState) {
     fill(mem, r, pal().line, sc(18));
     let inner = RECT { left: 1, top: 1, right: r.right - 1, bottom: r.bottom - 1 };
     fill(mem, inner, pal().bg, sc(18));
-    crate::paint::atmosphere::paper(mem, inner, sc(18));
     let attn = card_attention(&p.cards);
     let f = CreateFontW(-sc(12), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide(ui_face()).as_ptr());
     let of = SelectObject(mem, f);

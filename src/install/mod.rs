@@ -3,7 +3,6 @@
 use crate::*;
 mod explorer;
 mod journal;
-mod lyrics;
 use winrust_common::install::owned;
 mod put;
 mod search;
@@ -18,7 +17,6 @@ mod tools;
 mod topbar;
 mod trial;
 mod winreg;
-mod wintools_links;
 pub(crate) use {explorer::*, journal::*, put::*, search::*, session::*, shell::*, sid::*, taskmgr::*, tools::*, topbar::*, trial::*, winreg::*};
 
 /// True when a registry `add` or `delete` targets an Image File Execution Options (IFEO) key.
@@ -229,7 +227,7 @@ fn starts_at_logon(name: &str, exe: &Path, args: &str) -> bool {
 pub(crate) fn leftovers(name: &str) -> bool {
     match name {
         "rust-search" => program_files().join(r"WinRust\journal\rust-search.txt").is_file(),
-        "topbar" | "wiztree" | "photoview" | "rust-settings" | "rust-shortcuts" | "rust-explorer-app" | "wintools" | "purge" => {
+        "topbar" | "rust-settings" | "rust-shortcuts" | "rust-explorer-app" => {
             tool_files(name).is_ok_and(|files| !files.is_empty()) || tool_link(name).is_some() || match name {
                 "topbar" => ["topbar", "reshell"].iter().any(|n| {
                     let exe = bar_dir().join(format!("{n}.exe"));
@@ -237,8 +235,6 @@ pub(crate) fn leftovers(name: &str) -> bool {
                 }),
                 "rust-settings" => starts_at_logon("WinRustWallpaper", &st_dir().join("rs-wallpaper.exe"), "")
                     || starts_at_logon("WinRustNightLight", &st_dir().join("rust-settings.exe"), " --nightlight"),
-                "wintools" => wt_leftovers(),
-                "photoview" => i18n::reg::exists(r"HKLM\SOFTWARE\WinRust\PhotoView\Capabilities", Some("ApplicationName")),
                 _ => false,
             }
         }
@@ -255,7 +251,7 @@ pub(crate) enum Settings {
 }
 
 /// After the last plugin: its files in the user's folders. Done as the user, who could have put a link there. Undo data
-/// (debloat, purge, the cleaner's quarantine) is not touched: it may still be needed.
+/// (debloat, the cleaner's quarantine) is not touched: it may still be needed.
 fn sweep(what: Settings) {
     let (Some(roaming), Some(local)) = (user_roaming_appdata(), user_local_appdata()) else { return };
     let d = sweep::Folders { roaming, temp: local.join("Temp"), local };

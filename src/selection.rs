@@ -64,7 +64,7 @@ pub(crate) fn drag(memory: Dragged, i: usize, link: Option<(usize, bool)>, ticke
     }
 }
 
-/// Which installed plugins `update all` refreshes: non-cleanup components only (debloat/purge would re-apply).
+/// Which installed plugins `update all` refreshes: non-cleanup components only (debloat would re-apply).
 pub(crate) fn updatable_all(plugins: impl IntoIterator<Item = (usize, bool, bool, bool)>) -> Vec<usize> {
     plugins.into_iter().filter(|&(_, has_actions, updatable, installed)| has_actions && updatable && installed).map(|(i, ..)| i).collect()
 }
@@ -75,13 +75,12 @@ pub(crate) fn update_needs_yes(updatable: bool) -> bool {
 }
 
 #[derive(Debug, Eq, PartialEq)]
-pub(crate) enum UpdateAction { Confirm, RefreshPurge, RefreshDebloat, Install }
+pub(crate) enum UpdateAction { Confirm, RefreshDebloat, Install }
 
 pub(crate) fn update_action(name: &str, updatable: bool, yes: bool) -> UpdateAction {
     if update_needs_yes(updatable) && !yes { return UpdateAction::Confirm; }
-    // These installers invoke --apply. An update may replace the tool but must not run it.
+    // This installer invokes --apply. An update may replace the tool but must not run it.
     match name {
-        "purge" => UpdateAction::RefreshPurge,
         "debloat" => UpdateAction::RefreshDebloat,
         _ => UpdateAction::Install,
     }
@@ -89,7 +88,7 @@ pub(crate) fn update_action(name: &str, updatable: bool, yes: bool) -> UpdateAct
 
 /// The tools that replace nothing in Windows: the window installs them without questions.
 pub(crate) fn replaces_nothing(name: &str) -> bool {
-    matches!(name, "wiztree" | "photoview" | "rust-settings")
+    matches!(name, "rust-settings")
 }
 
 /// What the window has picked when it opens: what is installed, and on a system without WinRust the tools that replace nothing.
@@ -103,11 +102,11 @@ mod tests {
 
     #[test]
     fn install_order_expands_defaults_and_deduplicates_in_table_order() {
-        let plugins = ["rust-search", "topbar", RUST_EXPLORER, "purge"];
+        let plugins = ["rust-search", "topbar", RUST_EXPLORER, "debloat"];
         let defaults = || [0, 1].into_iter();
         let find = |name: &str| plugins.iter().position(|&plugin| plugin == name);
         assert_eq!(install_order(&[RUST_EXPLORER, "all", "topbar"], defaults, find), Ok(vec![0, 1, 2]));
-        assert_eq!(install_order(&["purge", "unknown"], defaults, find), Err("unknown"));
+        assert_eq!(install_order(&["debloat", "unknown"], defaults, find), Err("unknown"));
     }
 
     #[test]
@@ -161,23 +160,19 @@ mod tests {
 
     #[test]
     fn window_starts_as_the_system_is_and_a_fresh_one_with_harmless_tools() {
-        for name in ["rust-search", "rtaskmgr-win32", "topbar", RUST_EXPLORER, "debloat", "purge", "future-plugin"] {
+        for name in ["rust-search", "rtaskmgr-win32", "topbar", RUST_EXPLORER, "debloat", "future-plugin"] {
             assert!(!preselected(name, false, true), "{name}");
             assert!(preselected(name, true, false), "{name}");
         }
-        for name in ["wiztree", "photoview", "rust-settings"] {
-            assert!(preselected(name, false, true), "{name}");
-            assert!(!preselected(name, false, false), "{name}"); // removed on purpose earlier: not picked again
-        }
+        assert!(preselected("rust-settings", false, true));
+        assert!(!preselected("rust-settings", false, false)); // removed on purpose earlier: not picked again
     }
 
     #[test]
     fn explicit_cleanup_updates_never_apply_cleanup() {
         use UpdateAction::*;
-        for (name, action) in [("purge", RefreshPurge), ("debloat", RefreshDebloat)] {
-            assert_eq!(update_action(name, false, false), Confirm);
-            assert_eq!(update_action(name, false, true), action);
-        }
+        assert_eq!(update_action("debloat", false, false), Confirm);
+        assert_eq!(update_action("debloat", false, true), RefreshDebloat);
         assert_eq!(update_action("topbar", true, false), Install);
         assert_eq!(update_action("extra", false, false), Confirm);
         assert_eq!(update_action("extra", false, true), Install);
@@ -187,10 +182,10 @@ mod tests {
     fn update_all_skips_cleanup_extras_and_single_extra_needs_yes() {
         // (index, has_actions, updatable, installed)
         let plugins = [
-            (0, true, true, true),    // installed non-cleanup plugin (including wintools / rust-explorer-app) -> updated
+            (0, true, true, true),    // installed non-cleanup plugin (including rust-explorer-app) -> updated
             (1, true, true, false),   // not installed -> skipped
             (2, false, true, true),   // stub -> skipped
-            (3, true, false, true),   // cleanup (debloat / purge) installed -> skipped by `update all`
+            (3, true, false, true),   // cleanup (debloat) installed -> skipped by `update all`
         ];
         assert_eq!(updatable_all(plugins), vec![0]);
         assert!(!update_needs_yes(true));

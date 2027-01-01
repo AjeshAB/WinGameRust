@@ -24,11 +24,6 @@ def check():
     if (not bar_rows or any('Win+Ctrl+1/2/3' not in value for value in bar_hints) or
             any(key.strip() != bar_hints[1] or 'Win+Ctrl+1/2/3' not in value for key, value in bar_rows)):
         yield 'The virtual desktop shortcut descriptions do not match the default Win+Ctrl+number.'
-    menus = (ROOT / 'common/src/barmenu.rs').read_text(encoding='utf-8')
-    if not any(m[2] == '"Remove Windows junk (irreversible)"' and
-               all(term in dict(ARM.findall(m[3])).get('tw', '') for term in ('應用程式', '無法復原'))
-               for m in CALL.finditer(menus)):
-        yield 'The purge command must warn about irreversible app removal.'
     for key in ('Text file', 'Media file'):
         if f'"{key}"' not in keys:
             yield f'Missing file association label: {key}'
@@ -47,9 +42,6 @@ def check():
         'src/main.rs': ('const PLUGINS:', '\n];', 1),
         'common/src/style/glass.rs': ('pub const START_LINKS:', '\n];', 2),
         'plugins/rust-search/src/run.rs': ('pub const KNOWN:', '\n];', 2),
-        'plugins/oxid-settings/src/accent.rs': ('const ACCENTS:', '\n];', 1),
-        'plugins/wintools/src/gui/mod.rs': ('const TOOLS:', '\n];', 2),
-        'src/install/wintools_links.rs': ('pub(crate) const WT_LINKS:', '\n];', 1),
     }
     for name, (start, end, index) in groups.items():
         source = (ROOT / name).read_text(encoding='utf-8')
